@@ -3,10 +3,10 @@
    Keeps the same api(action, payload) contract, so pages barely change.
    Security lives in the database (RLS + SECURITY DEFINER functions), not here.
    ============================================================================= */
-const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPABASE_URL = "https://ladojhramnsocgcerksv.supabase.co";
 // Use Supabase's newer publishable key ("sb_publishable_...") or legacy anon key.
 // NEVER put a secret ("sb_secret_...") or service_role key in client-side code.
-const SUPABASE_PUBLISHABLE_KEY = "YOUR-PUBLISHABLE-OR-ANON-KEY";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_S_49BO2M2ZNUCaHMehoodg_PeFrWOSO";
 
 const sb = (typeof supabase !== "undefined")
   ? supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
