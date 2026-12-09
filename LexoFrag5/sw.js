@@ -1,6 +1,6 @@
 // Minimal service worker: makes the app installable and keeps the shell available offline.
 // Supabase calls are cross-origin, so they are never cached: data is always live.
-const CACHE = "lexofrag-shell-v5";
+const CACHE = "lexofrag-shell-v6";
 const SHELL = [
   "./", "./index.html", "./shop.html", "./about.html", "./login.html", "./dashboard.html", "./orders.html",
   "./byredo-theme.css", "./manifest.webmanifest",
@@ -16,6 +16,10 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(r => {
-    const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
+    if (r && r.status === 200) {
+      const copy = r.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy));
+    }
+    return r;
   }).catch(() => caches.match(e.request)));
 });

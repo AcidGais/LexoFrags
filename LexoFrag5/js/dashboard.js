@@ -57,8 +57,8 @@ async function startCameraWithIndex(index) {
   const config = {
     fps: 12,
     qrbox: (viewfinderWidth, viewfinderHeight) => ({
-      width: Math.min(340, Math.floor(viewfinderWidth * 0.85)),
-      height: Math.min(180, Math.floor(viewfinderHeight * 0.55))
+      width: Math.max(50, Math.min(340, Math.floor(viewfinderWidth * 0.85))),
+      height: Math.max(50, Math.min(180, Math.floor(viewfinderHeight * 0.55)))
     }),
     formatsToSupport: [
       Html5QrcodeSupportedFormats.CODE_128,
@@ -101,7 +101,11 @@ async function toggleCamera() {
   }
 
   try {
-    availableCameras = await Html5Qrcode.getCameras();
+    try {
+      availableCameras = await Html5Qrcode.getCameras();
+    } catch (e) {
+      availableCameras = [];
+    }
     const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
     currentCameraIndex = backIdx >= 0 ? backIdx : 0;
     await startCameraWithIndex(currentCameraIndex);

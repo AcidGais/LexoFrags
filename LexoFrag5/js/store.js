@@ -50,6 +50,8 @@ function updateHeaderScrollState() {
 let heroCurrentIndex = 0;
 let heroAutoplayTimer = null;
 let heroIsPlaying = true;
+let heroProgrammaticScroll = false;
+let heroProgrammaticTimer = null;
 const HERO_AUTOPLAY_MS = 5000;
 
 function updateHeroCarousel(targetIndex, { smooth = true } = {}) {
@@ -61,6 +63,10 @@ function updateHeroCarousel(targetIndex, { smooth = true } = {}) {
 
   heroCurrentIndex = ((targetIndex % slides.length) + slides.length) % slides.length;
   const activeSlide = slides[heroCurrentIndex];
+
+  heroProgrammaticScroll = true;
+  clearTimeout(heroProgrammaticTimer);
+  heroProgrammaticTimer = setTimeout(() => { heroProgrammaticScroll = false; }, smooth ? 500 : 80);
 
   const targetLeft = activeSlide.offsetLeft - (track.clientWidth - activeSlide.offsetWidth) / 2;
   track.scrollTo({ left: Math.max(0, targetLeft), behavior: smooth ? "smooth" : "auto" });
@@ -173,7 +179,7 @@ function initHeroCarousel() {
 
   let scrollSyncTimer = null;
   track.addEventListener("scroll", () => {
-    if (isDragging) return;
+    if (isDragging || heroProgrammaticScroll) return;
     clearTimeout(scrollSyncTimer);
     scrollSyncTimer = setTimeout(() => {
       const center = track.scrollLeft + track.clientWidth / 2;
@@ -222,7 +228,7 @@ function productCardHTML(p) {
   const img = PRODUCT_IMAGES[p.sku];
   const outOfStock = p.stock <= 0;
   const mediaHTML = img
-    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" loading="lazy" />`
+    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" />`
     : `<div class="product-media-blank" aria-hidden="true"></div>`;
 
   return `
