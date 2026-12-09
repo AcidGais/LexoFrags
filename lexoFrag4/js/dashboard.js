@@ -1,0 +1,345 @@
+/* =============================================================================
+   LexoFrag — Stock Audit page (dashboard.html)
+   Camera barcode scanner, stock adjuster, rack table, Add SKU modal, audit log.
+   ============================================================================= */
+
+let selectedSKU = "LF-10C-VAN";
+let html5QrCode = null;
+let isScanning = false;
+let availableCameras = [];
+let currentCameraIndex = 0;
+
+function renderAuditFeed(entries) {
+  const log = document.getElementById("audit-log");
+  if (!entries || entries.length === 0) {
+    log.innerHTML = '<li class="py-2 text-center text-slate-400">No stock updates recorded in this session yet.</li>';
+    return;
+  }
+  log.innerHTML = entries.map(a => {
+    const sign = a.diff >= 0 ? "+" : "";
+    const diffColor = a.diff >= 0 ? "text-emerald-600" : "text-red-600";
+    return `<li class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-50 border border-slate-200/80">
+      <span><strong class="font-mono text-slate-900">${esc(a.sku)}</strong> • ${esc(a.actor)} (${esc(a.time_label)})</span>
+      <span class="font-semibold ${diffColor}">${a.old_stock} → ${a.new_stock} (${sign}${a.diff})</span>
+    </li>`;
+  }).join("");
+}
+
+function renderAuditLog() {
+  renderAuditFeed(getOfflineAudit());
+}
+
+// -----------------------------------------------------------------------------
+// CAMERA BARCODE SCANNER
+// -----------------------------------------------------------------------------
+function resetScannerUI() {
+  const btn = document.getElementById("toggle-camera-btn");
+  const flipBtn = document.getElementById("flip-camera-btn");
+  const placeholder = document.getElementById("camera-placeholder");
+  isScanning = false;
+  btn.textContent = "Start Camera";
+  btn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer";
+  flipBtn.classList.add("hidden");
+  placeholder.classList.remove("hidden");
+}
+
+async function startCameraWithIndex(index) {
+  const alertBox = document.getElementById("camera-alert");
+  const placeholder = document.getElementById("camera-placeholder");
+  const btn = document.getElementById("toggle-camera-btn");
+  const flipBtn = document.getElementById("flip-camera-btn");
+  alertBox.classList.add("hidden");
+
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("reader");
+  }
+
+  const config = {
+    fps: 12,
+    qrbox: (viewfinderWidth, viewfinderHeight) => ({
+      width: Math.min(340, Math.floor(viewfinderWidth * 0.85)),
+      height: Math.min(180, Math.floor(viewfinderHeight * 0.55))
+    }),
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  const onDecode = (decodedText) => {
+    lookupBarcode(decodedText.trim().toUpperCase(), { fromCamera: true });
+    if (navigator.vibrate) navigator.vibrate(100);
+  };
+
+  const cameraTarget = availableCameras.length > 0
+    ? availableCameras[index].id
+    : { facingMode: "environment" };
+
+  await html5QrCode.start(cameraTarget, config, onDecode, () => {});
+  isScanning = true;
+  placeholder.classList.add("hidden");
+  btn.textContent = "Stop Camera";
+  btn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-2xs transition cursor-pointer";
+  if (availableCameras.length > 1) flipBtn.classList.remove("hidden");
+}
+
+async function toggleCamera() {
+  const alertBox = document.getElementById("camera-alert");
+  alertBox.classList.add("hidden");
+
+  if (isScanning && html5QrCode) {
+    try { await html5QrCode.stop(); } catch (e) {}
+    resetScannerUI();
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    alertBox.textContent = "Barcode scanner library failed to load. Check internet connection or use Manual SKU Entry below.";
+    alertBox.classList.remove("hidden");
+    return;
+  }
+
+  try {
+    availableCameras = await Html5Qrcode.getCameras();
+    const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
+    currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+    await startCameraWithIndex(currentCameraIndex);
+  } catch (err) {
+    resetScannerUI();
+    alertBox.textContent = "Camera unavailable or permission denied. Use Manual SKU Entry or QA Quick Simulate buttons below.";
+    alertBox.classList.remove("hidden");
+  }
+}
+
+async function flipCamera() {
+  if (!isScanning || availableCameras.length < 2) return;
+  const alertBox = document.getElementById("camera-alert");
+  try {
+    await html5QrCode.stop();
+    isScanning = false;
+    currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+    await startCameraWithIndex(currentCameraIndex);
+  } catch (err) {
+    resetScannerUI();
+    alertBox.textContent = "Unable to switch camera. Tap Start Camera to retry.";
+    alertBox.classList.remove("hidden");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// BARCODE LOOKUP & PRODUCT DISPLAY
+// -----------------------------------------------------------------------------
+function handleManualLookup(event) {
+  event.preventDefault();
+  const code = document.getElementById("manual-sku").value.trim().toUpperCase();
+  if (code) lookupBarcode(code);
+}
+
+function focusProductCard() {
+  const card = document.getElementById("product-card");
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  card.classList.add("ring-2", "ring-emerald-500");
+  setTimeout(() => card.classList.remove("ring-2", "ring-emerald-500"), 900);
+}
+
+async function lookupBarcode(rawCode, { fromCamera = false } = {}) {
+  const code = rawCode.trim().toUpperCase();
+  let item = inventoryDB[code];
+  if (!item && apiOnline) {
+    try {
+      const res = await api("lookup", { code });
+      if (res.product) { inventoryDB[code] = res.product; item = res.product; }
+    } catch (e) {}
+  }
+  const notFoundCard = document.getElementById("not-found-card");
+  const productCard = document.getElementById("product-card");
+  const feedback = document.getElementById("save-feedback");
+  feedback.classList.add("hidden");
+
+  if (!item) {
+    document.getElementById("not-found-text").textContent =
+      `Barcode "${code}" is not registered in the LexoFrag inventory database.`;
+    notFoundCard.classList.remove("hidden");
+    productCard.classList.add("opacity-50");
+    if (fromCamera) {
+      notFoundCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return;
+  }
+
+  notFoundCard.classList.add("hidden");
+  productCard.classList.remove("opacity-50");
+  selectedSKU = code;
+
+  document.getElementById("sku-badge").textContent = item.sku;
+  document.getElementById("product-name").textContent = item.name;
+  document.getElementById("product-meta").textContent =
+    `Heat-Resistant Liquid Formula • ${item.line} ${item.size_ml}ml • ${item.rack}`;
+  document.getElementById("current-stock-display").textContent = item.stock;
+  document.getElementById("stock-input").value = item.stock;
+  document.getElementById("manual-sku").value = item.sku;
+
+  if (fromCamera) {
+    focusProductCard();
+  }
+}
+
+// -----------------------------------------------------------------------------
+// QUANTITY ADJUSTER & SAVE
+// -----------------------------------------------------------------------------
+function stepQuantity(delta) {
+  const input = document.getElementById("stock-input");
+  const current = parseInt(input.value, 10) || 0;
+  input.value = Math.max(0, current + delta);
+}
+
+function handleDirectInput() {
+  const input = document.getElementById("stock-input");
+  if (input.value !== "" && parseInt(input.value, 10) < 0) {
+    input.value = 0;
+  }
+}
+
+async function saveStockUpdate() {
+  const item = inventoryDB[selectedSKU];
+  if (!item) return;
+
+  const input = document.getElementById("stock-input");
+  const parsed = parseInt(input.value, 10);
+  const feedback = document.getElementById("save-feedback");
+
+  if (isNaN(parsed) || parsed < 0) {
+    feedback.textContent = "Error: Stock quantity cannot be negative or empty.";
+    feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
+    feedback.classList.remove("hidden");
+    return;
+  }
+
+  const oldVal = item.stock;
+  const diff = parsed - oldVal;
+
+  if (apiOnline) {
+    try {
+      await api("save", { sku: selectedSKU, new_stock: parsed });
+      await syncFromServer();
+    } catch (e) {
+      feedback.textContent = "Error: " + e.message;
+      feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
+      feedback.classList.remove("hidden");
+      return;
+    }
+  } else {
+    item.stock = parsed;
+    addAuditEntry(selectedSKU, oldVal, parsed, diff);
+    renderAuditLog();
+  }
+
+  document.getElementById("current-stock-display").textContent = parsed;
+  persistDB();
+
+  const sign = diff >= 0 ? "+" : "";
+  feedback.textContent = `Saved: ${item.name} updated from ${oldVal} → ${parsed} (${sign}${diff} units).`;
+  feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700";
+  feedback.classList.remove("hidden");
+}
+
+// -----------------------------------------------------------------------------
+// INVENTORY TABLE & KPI CARDS
+// -----------------------------------------------------------------------------
+function refreshInventoryUI() {
+  const items = Object.values(inventoryDB);
+  const totalSKUs = items.length;
+  const totalUnits = items.reduce((sum, i) => sum + i.stock, 0);
+  const lowStockCount = items.filter(i => i.stock <= 5).length;
+
+  document.getElementById("kpi-total-skus").textContent = totalSKUs;
+  document.getElementById("kpi-total-units").textContent = totalUnits;
+  document.getElementById("kpi-low-stock").textContent = lowStockCount;
+
+  const q = ((document.getElementById("inv-filter") || {}).value || "").trim().toLowerCase();
+  const visible = q ? items.filter(i => (i.sku + " " + i.name + " " + i.rack).toLowerCase().includes(q)) : items;
+
+  const tbody = document.getElementById("inventory-table-body");
+  tbody.innerHTML = visible.map(item => {
+    const badgeClass = item.stock <= 5
+      ? "bg-amber-50 text-amber-700 border-amber-200"
+      : "bg-emerald-50 text-emerald-700 border-emerald-200";
+    return `
+      <tr onclick="lookupBarcode('${esc(item.sku)}'); focusProductCard();" class="hover:bg-slate-50 cursor-pointer transition">
+        <td class="py-2.5 pr-2 font-mono font-semibold text-slate-900">${esc(item.sku)}</td>
+        <td class="py-2.5 px-2 text-slate-700">${esc(item.name)}</td>
+        <td class="py-2.5 px-2 text-slate-500">${esc(item.rack)}</td>
+        <td class="py-2.5 pl-2 text-right">
+          <span class="inline-block px-2 py-0.5 rounded-md font-bold border ${badgeClass}">
+            ${item.stock}
+          </span>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// -----------------------------------------------------------------------------
+// ADD NEW SKU MODAL (OWNER ONLY)
+// -----------------------------------------------------------------------------
+function toggleAddSkuModal(show) {
+  if (show && !isOwnerUser()) return;
+  const modal = document.getElementById("add-sku-modal");
+  if (show) {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  } else {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+}
+
+async function handleAddNewSku(event) {
+  event.preventDefault();
+  if (!isOwnerUser()) return;
+
+  const code = document.getElementById("new-sku-code").value.trim().toUpperCase();
+  const name = document.getElementById("new-sku-name").value.trim();
+  const rack = document.getElementById("new-sku-rack").value.trim();
+  const stock = Math.max(0, parseInt(document.getElementById("new-sku-stock").value, 10) || 0);
+  const line = document.getElementById("new-sku-line").value;
+  const size_ml = Math.max(1, parseInt(document.getElementById("new-sku-size").value, 10) || 10);
+  const regular_price = Math.max(0, parseFloat(document.getElementById("new-sku-regular").value) || 0);
+  const sale_price = Math.max(0, parseFloat(document.getElementById("new-sku-sale").value) || 0);
+  if (!code || !name) return;
+
+  if (apiOnline) {
+    try {
+      await api("add", { code, name, rack, stock, line, size_ml, regular_price, sale_price });
+      await syncFromServer();
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
+  } else {
+    inventoryDB[code] = { sku: code, name, rack, stock, line, size_ml, regular_price, sale_price };
+    addAuditEntry(code, 0, stock, stock);
+    renderAuditLog();
+  }
+
+  persistDB();
+  lookupBarcode(code);
+  toggleAddSkuModal(false);
+  event.target.reset();
+}
+
+// -----------------------------------------------------------------------------
+// BOOT
+// -----------------------------------------------------------------------------
+window.addEventListener("DOMContentLoaded", async () => {
+  if (!(await requireLogin())) return;
+  document.getElementById("active-user-badge").textContent = `${currentUser.name} (${currentUser.role})`;
+  document.getElementById("open-add-sku-btn").classList.toggle("hidden", !isOwnerUser());
+  onInventoryChange(refreshInventoryUI);
+  refreshInventoryUI();
+  lookupBarcode(selectedSKU);
+  if (!apiOnline) renderAuditLog();
+  fetchOrders();
+});

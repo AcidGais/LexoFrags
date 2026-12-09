@@ -1,0 +1,531 @@
+/* =============================================================================
+   LexoFrag — public storefront (index.html, shop.html, about.html)
+   Hero carousel, transparent-over-hero header, catalogue grids, product modal,
+   shopping bag drawer + SULAM micro-donation checkout.
+   ============================================================================= */
+
+// Only the five Signature 50ml bottles have product photography.
+const PRODUCT_IMAGES = {
+  "LF-50S-SEA": "images/Breezy_Sea.jpeg",
+  "LF-50S-MIX": "images/Mixed_Fruit.jpeg",
+  "LF-50S-GUM": "images/Sweet_Gummy.jpeg",
+  "LF-50S-VAN": "images/Vanilla_Ice.jpeg",
+  "LF-50S-FLO": "images/Warm_Floral.jpeg"
+};
+
+const SCENT_NOTES = {
+  "LF-10C-MIX": "Tropical orchard fruit blend formulated for daily cabin freshness.",
+  "LF-10C-VAN": "Creamy Madagascar vanilla bean tempered for high cabin heat.",
+  "LF-10C-GUM": "Playful berry-sugar accord in a 10ml rearview hanging vessel.",
+  "LF-10D-APL": "Crisp orchard green apple layered over subtle cedarwood.",
+  "LF-10D-SAK": "Delicate spring cherry blossom with a clean powdery dry-down.",
+  "LF-10D-FRO": "Cool morning mist, white tea leaf, and ozonic air.",
+  "LF-50S-SEA": "Signature 50ml frosted cobalt vessel. Crisp marine air, coastal salt mist, and mineral wood.",
+  "LF-50S-MIX": "Signature 50ml frosted cobalt vessel. Sun-ripened tropical fruits with a bright citrus lift.",
+  "LF-50S-GUM": "Signature 50ml frosted cobalt vessel. Sweet confectionary berry accord with a clean finish.",
+  "LF-50S-VAN": "Signature 50ml frosted cobalt vessel. Rich vanilla bean balanced against warm cabin air.",
+  "LF-50S-FLO": "Signature 50ml frosted cobalt vessel. Velvety white petals, soft amber warmth, and subtle musk.",
+  "LF-50D-APL": "Concentrated 50ml reserve blend of dark red apple, crisp leaf, and warm woods.",
+  "LF-50D-SAK": "Concentrated 50ml reserve blend of Kyoto sakura petals and soft white musk.",
+  "LF-50D-FRO": "Concentrated 50ml reserve blend of chilled botanical dew and clean alpine air."
+};
+
+let shopFilter = "All";
+let shoppingBag = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.bag) || "null")) || [];
+let sulamOption = "none";
+
+// -----------------------------------------------------------------------------
+// TRANSPARENT HEADER OVER HERO (index.html only)
+// -----------------------------------------------------------------------------
+function updateHeaderScrollState() {
+  const header = document.getElementById("storefront-header");
+  if (!header) return;
+  const onHero = document.body.dataset.page === "home" && window.scrollY < window.innerHeight * 0.72;
+  header.classList.toggle("is-transparent", onHero);
+}
+
+// -----------------------------------------------------------------------------
+// INTERACTIVE SCENT SPOTLIGHT CAROUSEL (index.html only)
+// -----------------------------------------------------------------------------
+let heroCurrentIndex = 0;
+let heroAutoplayTimer = null;
+let heroIsPlaying = true;
+const HERO_AUTOPLAY_MS = 5000;
+
+function updateHeroCarousel(targetIndex, { smooth = true } = {}) {
+  const track = document.getElementById("hero-track");
+  if (!track) return;
+  const slides = Array.from(track.querySelectorAll(".hero-slide"));
+  const dots = Array.from(document.querySelectorAll("#hero-dots .hero-dot"));
+  if (!slides.length) return;
+
+  heroCurrentIndex = ((targetIndex % slides.length) + slides.length) % slides.length;
+  const activeSlide = slides[heroCurrentIndex];
+
+  const targetLeft = activeSlide.offsetLeft - (track.clientWidth - activeSlide.offsetWidth) / 2;
+  track.scrollTo({ left: Math.max(0, targetLeft), behavior: smooth ? "smooth" : "auto" });
+
+  slides.forEach((s, idx) => s.classList.toggle("is-active", idx === heroCurrentIndex));
+  dots.forEach((dot, idx) => {
+    const active = idx === heroCurrentIndex;
+    dot.classList.toggle("is-active", active);
+    dot.setAttribute("aria-current", active ? "true" : "false");
+    if (active) {
+      const fill = dot.querySelector(".hero-dot-fill");
+      if (fill) {
+        fill.style.animation = "none";
+        void fill.offsetWidth;
+        fill.style.animation = "";
+      }
+    }
+  });
+}
+
+function startHeroAutoplay() {
+  stopHeroAutoplay();
+  if (!heroIsPlaying || !document.getElementById("hero-track")) return;
+  heroAutoplayTimer = setInterval(() => updateHeroCarousel(heroCurrentIndex + 1), HERO_AUTOPLAY_MS);
+}
+
+function stopHeroAutoplay() {
+  if (heroAutoplayTimer) {
+    clearInterval(heroAutoplayTimer);
+    heroAutoplayTimer = null;
+  }
+}
+
+function toggleHeroPlay() {
+  const carousel = document.getElementById("hero-carousel");
+  const pauseIcon = document.getElementById("hero-icon-pause");
+  const playIcon = document.getElementById("hero-icon-play");
+  const toggleBtn = document.getElementById("hero-play-toggle");
+  if (!carousel) return;
+
+  heroIsPlaying = !heroIsPlaying;
+  carousel.classList.toggle("is-paused", !heroIsPlaying);
+  pauseIcon.classList.toggle("hidden", !heroIsPlaying);
+  playIcon.classList.toggle("hidden", heroIsPlaying);
+  toggleBtn.setAttribute("aria-label", heroIsPlaying ? "Pause campaign autoplay" : "Play campaign autoplay");
+
+  if (heroIsPlaying) startHeroAutoplay();
+  else stopHeroAutoplay();
+}
+
+function initHeroCarousel() {
+  const track = document.getElementById("hero-track");
+  if (!track) return;
+
+  const slides = Array.from(track.querySelectorAll(".hero-slide"));
+  const dots = Array.from(document.querySelectorAll("#hero-dots .hero-dot"));
+  const playBtn = document.getElementById("hero-play-toggle");
+  const prevBtn = document.getElementById("hero-prev-btn");
+  const nextBtn = document.getElementById("hero-next-btn");
+
+  dots.forEach(dot => {
+    dot.addEventListener("click", () => {
+      updateHeroCarousel(parseInt(dot.dataset.index, 10) || 0);
+      if (heroIsPlaying) startHeroAutoplay();
+    });
+  });
+
+  if (prevBtn) prevBtn.addEventListener("click", () => { updateHeroCarousel(heroCurrentIndex - 1); if (heroIsPlaying) startHeroAutoplay(); });
+  if (nextBtn) nextBtn.addEventListener("click", () => { updateHeroCarousel(heroCurrentIndex + 1); if (heroIsPlaying) startHeroAutoplay(); });
+  if (playBtn) playBtn.addEventListener("click", toggleHeroPlay);
+
+  slides.forEach((slide, idx) => {
+    slide.addEventListener("click", (e) => {
+      if (e.target.closest("button, a")) return;
+      if (idx !== heroCurrentIndex) {
+        updateHeroCarousel(idx);
+        if (heroIsPlaying) startHeroAutoplay();
+      }
+    });
+  });
+
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartScroll = 0;
+
+  track.addEventListener("mousedown", (e) => {
+    if (e.target.closest("button, a")) return;
+    isDragging = true;
+    dragStartX = e.pageX;
+    dragStartScroll = track.scrollLeft;
+    track.classList.add("is-dragging");
+    stopHeroAutoplay();
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    track.scrollLeft = dragStartScroll - (e.pageX - dragStartX) * 1.15;
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    track.classList.remove("is-dragging");
+    const delta = e.pageX - dragStartX;
+    if (Math.abs(delta) > 45) updateHeroCarousel(heroCurrentIndex + (delta < 0 ? 1 : -1));
+    else updateHeroCarousel(heroCurrentIndex);
+    if (heroIsPlaying) startHeroAutoplay();
+  });
+
+  let scrollSyncTimer = null;
+  track.addEventListener("scroll", () => {
+    if (isDragging) return;
+    clearTimeout(scrollSyncTimer);
+    scrollSyncTimer = setTimeout(() => {
+      const center = track.scrollLeft + track.clientWidth / 2;
+      let closestIdx = heroCurrentIndex;
+      let closestDist = Infinity;
+      slides.forEach((s, idx) => {
+        const dist = Math.abs((s.offsetLeft + s.offsetWidth / 2) - center);
+        if (dist < closestDist) { closestDist = dist; closestIdx = idx; }
+      });
+      if (closestIdx !== heroCurrentIndex) {
+        heroCurrentIndex = closestIdx;
+        slides.forEach((s, idx) => s.classList.toggle("is-active", idx === heroCurrentIndex));
+        dots.forEach((d, idx) => {
+          d.classList.toggle("is-active", idx === heroCurrentIndex);
+          d.setAttribute("aria-current", idx === heroCurrentIndex ? "true" : "false");
+        });
+      }
+    }, 90);
+  }, { passive: true });
+
+  window.addEventListener("resize", () => updateHeroCarousel(heroCurrentIndex, { smooth: false }));
+
+  updateHeroCarousel(0, { smooth: false });
+  startHeroAutoplay();
+}
+
+// -----------------------------------------------------------------------------
+// CATALOGUE GRIDS (index.html Signature strip + shop.html full index)
+// -----------------------------------------------------------------------------
+function toggleStoreMenu(open) {
+  const drawer = document.getElementById("store-menu-drawer");
+  if (!drawer) return;
+  drawer.classList.toggle("hidden", !open);
+  drawer.classList.toggle("flex", open);
+}
+
+function setShopFilter(filter) {
+  shopFilter = filter;
+  document.querySelectorAll("#shop-filters [data-filter]").forEach(btn => {
+    btn.setAttribute("aria-pressed", btn.dataset.filter === filter ? "true" : "false");
+  });
+  renderStoreCatalog();
+}
+
+function productCardHTML(p) {
+  const img = PRODUCT_IMAGES[p.sku];
+  const outOfStock = p.stock <= 0;
+  const mediaHTML = img
+    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" loading="lazy" />`
+    : `<div class="product-media-blank" aria-hidden="true"></div>`;
+
+  return `
+    <article class="product-card">
+      <div onclick="openProductDetail('${esc(p.sku)}')" class="product-media cursor-pointer">
+        ${mediaHTML}
+        ${outOfStock ? `<span class="sold-out-tag">Sold Out</span>` : ""}
+      </div>
+      <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+        <div onclick="openProductDetail('${esc(p.sku)}')" class="cursor-pointer">
+          <span class="block text-[10px] uppercase tracking-[0.14em] text-slate-500">${esc(p.line)} • ${p.size_ml}ml</span>
+          <h4 class="text-sm font-medium text-slate-900 mt-0.5">${esc(p.name)}</h4>
+          <div class="flex items-baseline gap-2 mt-1.5">
+            <span class="text-xs font-semibold text-blue-700">${RM(p.sale_price)}</span>
+            <span class="text-[11px] text-slate-400 line-through">${RM(p.regular_price)}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          ${outOfStock ? "disabled" : ""}
+          onclick="addToBag('${esc(p.sku)}', 1)"
+          class="btn ${outOfStock ? "btn-ghost opacity-50 cursor-not-allowed" : "btn-primary"} btn-sm w-full">
+          ${outOfStock ? "Out of Stock" : "Add to Bag"}
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderStoreCatalog() {
+  const products = Object.values(inventoryDB);
+
+  const sigGrid = document.getElementById("home-signature-grid");
+  if (sigGrid) {
+    const sigItems = products.filter(p => p.line === "Signature");
+    sigGrid.innerHTML = sigItems.map(productCardHTML).join("");
+  }
+
+  const shopGrid = document.getElementById("shop-catalog-grid");
+  if (shopGrid) {
+    const filtered = products.filter(p => {
+      if (shopFilter === "All") return true;
+      if (shopFilter === "10" || shopFilter === "50") return String(p.size_ml) === shopFilter;
+      return p.line === shopFilter;
+    });
+    shopGrid.innerHTML = filtered.map(productCardHTML).join("");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// PRODUCT DETAIL MODAL
+// -----------------------------------------------------------------------------
+function openProductDetail(sku) {
+  const p = inventoryDB[sku];
+  if (!p) return;
+  const img = PRODUCT_IMAGES[p.sku];
+  const media = document.getElementById("pdm-media");
+  media.innerHTML = img
+    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" class="w-full h-full object-cover" />`
+    : `<div class="w-full h-64 bg-[#f5f5f2]" aria-hidden="true"></div>`;
+
+  document.getElementById("pdm-edition").textContent = `${p.line} • ${p.size_ml}ml`;
+  document.getElementById("pdm-title").textContent = p.name;
+  document.getElementById("pdm-sale").textContent = RM(p.sale_price);
+  document.getElementById("pdm-regular").textContent = RM(p.regular_price);
+  document.getElementById("pdm-notes").textContent = SCENT_NOTES[p.sku] || "Heat-stabilized automotive fragrance.";
+
+  const stockEl = document.getElementById("pdm-stock");
+  const addBtn = document.getElementById("pdm-add-btn");
+  if (p.stock > 0) {
+    stockEl.textContent = `In Stock (${p.stock} bottles ready to ship)`;
+    stockEl.className = "text-[11px] uppercase tracking-[0.14em] text-emerald-700 mt-4";
+    addBtn.disabled = false;
+    addBtn.textContent = "Add to Bag";
+    addBtn.onclick = () => { addToBag(p.sku, 1); closeProductDetail(); };
+  } else {
+    stockEl.textContent = "Currently Sold Out";
+    stockEl.className = "text-[11px] uppercase tracking-[0.14em] text-red-600 mt-4";
+    addBtn.disabled = true;
+    addBtn.textContent = "Out of Stock";
+  }
+
+  const modal = document.getElementById("product-detail-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeProductDetail() {
+  const modal = document.getElementById("product-detail-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+// -----------------------------------------------------------------------------
+// SHOPPING BAG & SULAM MICRO-DONATION ROUNDUP
+// -----------------------------------------------------------------------------
+function persistBag() {
+  if (!SHARED_DEVICE_MODE) {
+    localStorage.setItem(STORAGE_KEYS.bag, JSON.stringify(shoppingBag));
+  }
+  updateBagBadge();
+}
+
+function updateBagBadge() {
+  const count = shoppingBag.reduce((s, item) => s + item.qty, 0);
+  document.querySelectorAll("#bag-count").forEach(el => { el.textContent = count; });
+}
+
+function addToBag(sku, qty = 1) {
+  const p = inventoryDB[sku];
+  if (!p || p.stock <= 0) return;
+  const existing = shoppingBag.find(i => i.sku === sku);
+  const currentQty = existing ? existing.qty : 0;
+  const nextQty = Math.min(p.stock, currentQty + qty);
+  if (existing) existing.qty = nextQty;
+  else shoppingBag.push({ sku, qty: nextQty });
+  persistBag();
+  toggleBagDrawer(true);
+}
+
+function updateBagQty(sku, delta) {
+  const p = inventoryDB[sku];
+  const idx = shoppingBag.findIndex(i => i.sku === sku);
+  if (idx === -1) return;
+  const maxStock = p ? p.stock : 99;
+  const next = shoppingBag[idx].qty + delta;
+  if (next <= 0) shoppingBag.splice(idx, 1);
+  else shoppingBag[idx].qty = Math.min(maxStock, next);
+  persistBag();
+  renderBagDrawer();
+}
+
+function setSulamOption(opt) {
+  sulamOption = opt;
+  renderBagDrawer();
+}
+
+function computeBagTotals() {
+  const subtotal = shoppingBag.reduce((sum, item) => {
+    const p = inventoryDB[item.sku];
+    return sum + (p ? Number(p.sale_price) * item.qty : 0);
+  }, 0);
+
+  let donation = 0;
+  if (subtotal > 0) {
+    if (sulamOption === "rm1") {
+      donation = 1.00;
+    } else if (sulamOption === "roundup") {
+      const ceilRinggit = Math.ceil(subtotal);
+      donation = +(ceilRinggit - subtotal).toFixed(2);
+      if (donation === 0) donation = 1.00;
+    }
+  }
+  return {
+    subtotal: +subtotal.toFixed(2),
+    donation: +donation.toFixed(2),
+    grandTotal: +(subtotal + donation).toFixed(2)
+  };
+}
+
+function toggleBagDrawer(open) {
+  const drawer = document.getElementById("bag-drawer");
+  if (!drawer) return;
+  if (open) {
+    const fb = document.getElementById("checkout-feedback");
+    if (fb) fb.classList.add("hidden");
+    renderBagDrawer();
+    drawer.classList.remove("hidden");
+    drawer.classList.add("flex");
+  } else {
+    drawer.classList.add("hidden");
+    drawer.classList.remove("flex");
+  }
+}
+
+function renderBagDrawer() {
+  const list = document.getElementById("bag-items-list");
+  if (!list) return;
+
+  document.querySelectorAll(".sulam-btn").forEach(btn => {
+    btn.setAttribute("aria-pressed", btn.dataset.sulam === sulamOption ? "true" : "false");
+  });
+
+  if (shoppingBag.length === 0) {
+    list.innerHTML = `<li class="py-8 text-center text-xs text-slate-500">Your shopping bag is currently empty.</li>`;
+  } else {
+    list.innerHTML = shoppingBag.map(item => {
+      const p = inventoryDB[item.sku];
+      if (!p) return "";
+      const lineTotal = Number(p.sale_price) * item.qty;
+      return `
+        <li class="py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="block text-xs font-medium text-slate-900 truncate">${esc(p.name)}</span>
+            <span class="block text-[11px] text-slate-500">${RM(p.sale_price)} each</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="updateBagQty('${esc(item.sku)}', -1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">−</button>
+            <span class="text-xs font-semibold w-4 text-center">${item.qty}</span>
+            <button type="button" onclick="updateBagQty('${esc(item.sku)}', 1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">+</button>
+            <span class="text-xs font-semibold text-slate-900 w-16 text-right">${RM(lineTotal)}</span>
+          </div>
+        </li>
+      `;
+    }).join("");
+  }
+
+  const totals = computeBagTotals();
+  document.getElementById("bag-subtotal").textContent = RM(totals.subtotal);
+  document.getElementById("bag-donation").textContent = RM(totals.donation);
+  document.getElementById("bag-grand-total").textContent = RM(totals.grandTotal);
+}
+
+// -----------------------------------------------------------------------------
+// PUBLIC STOREFRONT CHECKOUT (writes to Supabase or localStorage)
+// -----------------------------------------------------------------------------
+async function handleStoreCheckout(event) {
+  event.preventDefault();
+  const fb = document.getElementById("checkout-feedback");
+  const showFb = (msg, ok) => {
+    fb.textContent = msg;
+    fb.className = "p-3 text-xs font-medium " + (ok
+      ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+      : "bg-red-50 border border-red-200 text-red-700");
+    fb.classList.remove("hidden");
+  };
+
+  if (shoppingBag.length === 0) return showFb("Please add at least one fragrance to your bag.", false);
+
+  for (const item of shoppingBag) {
+    const p = inventoryDB[item.sku];
+    if (!p || p.stock < item.qty) {
+      return showFb(`Sorry, "${p ? p.name : item.sku}" only has ${p ? p.stock : 0} left in stock.`, false);
+    }
+  }
+
+  const totals = computeBagTotals();
+  const customer_name = document.getElementById("co-name").value.trim();
+  const phone = document.getElementById("co-phone").value.trim();
+  const address = document.getElementById("co-address").value.trim();
+  const userNotes = document.getElementById("co-notes").value.trim();
+  const donationNote = totals.donation > 0 ? `[SULAM Donation: ${RM(totals.donation)}]` : "";
+  const notes = [donationNote, userNotes].filter(Boolean).join(" ");
+
+  const orderItems = shoppingBag.map(item => {
+    const p = inventoryDB[item.sku];
+    return { sku: item.sku, name: p.name, qty: item.qty, price: Number(p.sale_price), unit_price: Number(p.sale_price) };
+  });
+
+  if (apiOnline) {
+    try {
+      const res = await api("public_order", { customer_name, phone, address, notes, donation: totals.donation, items: orderItems });
+      const pub = await api("public_catalog");
+      inventoryDB = {};
+      pub.products.forEach(p => { inventoryDB[p.sku] = p; });
+      showFb(`Thank you, ${customer_name}. Order ${res.order_no} confirmed (${RM(totals.grandTotal)}).`, true);
+    } catch (e) {
+      return showFb(e.message, false);
+    }
+  } else {
+    const order_no = "ORD-" + String(ordersDB.length + 1).padStart(5, "0");
+    orderItems.forEach(l => {
+      const p = inventoryDB[l.sku];
+      addAuditEntry(l.sku, p.stock, p.stock - l.qty, -l.qty);
+      p.stock -= l.qty;
+    });
+    ordersDB.unshift({
+      id: Date.now(), order_no, customer_name, phone, address,
+      channel: "Website", status: "New", notes, total: totals.grandTotal,
+      staff: "Online Storefront",
+      time_label: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      items: orderItems.map(l => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: l.unit_price }))
+    });
+    persistOrders();
+    showFb(`Thank you, ${customer_name}. Order ${order_no} confirmed (${RM(totals.grandTotal)}).`, true);
+  }
+
+  persistDB();
+  shoppingBag = [];
+  sulamOption = "none";
+  persistBag();
+  renderBagDrawer();
+  event.target.reset();
+}
+
+// -----------------------------------------------------------------------------
+// BOOT
+// -----------------------------------------------------------------------------
+window.addEventListener("DOMContentLoaded", async () => {
+  await initData({ withSession: false });
+  onInventoryChange(renderStoreCatalog);
+
+  updateBagBadge();
+  updateHeaderScrollState();
+  window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
+  initHeroCarousel();
+
+  // shop.html?filter=... preselects an edition or bottle size.
+  const urlFilter = new URLSearchParams(window.location.search).get("filter");
+  if (urlFilter && document.getElementById("shop-filters")) {
+    setShopFilter(urlFilter);
+  } else {
+    renderStoreCatalog();
+  }
+});
