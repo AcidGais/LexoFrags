@@ -87,6 +87,7 @@ function showOrderFeedback(msg, ok = true) {
 async function handlePlaceOrder(event) {
   event.preventDefault();
   if (!isOwnerUser()) return;
+  if (!apiOnline) return showOrderFeedback("Supabase is unavailable. The order was not created.", false);
   if (!orderLines.length) return showOrderFeedback("Add at least one item to the order.", false);
 
   const payload = {
@@ -105,27 +106,6 @@ async function handlePlaceOrder(event) {
       await loadOrders();
       showOrderFeedback(`Order ${res.order_no} recorded and stock deducted.`);
     } catch (e) { return showOrderFeedback(e.message, false); }
-  } else {
-    for (const l of orderLines) {
-      const p = inventoryDB[l.sku];
-      if (!p || p.stock < l.qty) return showOrderFeedback(`Not enough stock for ${l.sku}.`, false);
-    }
-    const order_no = "ORD-" + String(ordersDB.length + 1).padStart(5, "0");
-    orderLines.forEach(l => {
-      const p = inventoryDB[l.sku];
-      addAuditEntry(l.sku, p.stock, p.stock - l.qty, -l.qty);
-      p.stock -= l.qty;
-    });
-    const total = orderLines.reduce((s, l) => s + l.qty * l.price, 0);
-    ordersDB.unshift({
-      id: Date.now(), order_no, ...payload, status: "New", total,
-      staff: currentUser ? currentUser.name : "Owner",
-      time_label: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      items: orderLines.map(l => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: l.price }))
-    });
-    persistOrders();
-    renderOrders();
-    showOrderFeedback(`Order ${order_no} recorded (offline mode) and stock deducted.`);
   }
   persistDB();
   orderLines = [];
@@ -134,27 +114,13 @@ async function handlePlaceOrder(event) {
 }
 
 async function advanceOrder(id, nextStatus) {
+  if (!apiOnline) return showOrderFeedback("Supabase is unavailable. The order was not changed.", false);
   if (apiOnline) {
     try {
       await api("order_status", { id, status: nextStatus });
       if (nextStatus === "Cancelled") await syncFromServer();
       await loadOrders();
     } catch (e) { return showOrderFeedback(e.message, false); }
-  } else {
-    const o = ordersDB.find(x => x.id === id);
-    if (!o) return;
-    if (nextStatus === "Cancelled") {
-      if (!isOwnerUser()) return;
-      o.items.forEach(i => {
-        if (inventoryDB[i.sku]) {
-          addAuditEntry(i.sku, inventoryDB[i.sku].stock, inventoryDB[i.sku].stock + i.qty, i.qty);
-          inventoryDB[i.sku].stock += i.qty;
-        }
-      });
-    }
-    o.status = nextStatus;
-    persistOrders();
-    renderOrders();
   }
   persistDB();
   showOrderFeedback(`Order updated to ${nextStatus}.`);
@@ -214,10 +180,19 @@ function renderOrders() {
 }
 
 async function loadOrders() {
-  if (apiOnline) {
-    try { ordersDB = (await api("orders")).orders; } catch (e) {}
+  if (!apiOnline) {
+    ordersDB = [];
+    renderOrders();
+    showOrderFeedback("Supabase is unavailable. Live orders could not be loaded.", false);
+    return;
   }
-  renderOrders();
+  try {
+    ordersDB = (await api("orders")).orders;
+    renderOrders();
+  } catch (e) {
+    console.error("Unable to load orders:", e);
+    showOrderFeedback(e.message || "Unable to load orders.", false);
+  }
 }
 
 // -----------------------------------------------------------------------------

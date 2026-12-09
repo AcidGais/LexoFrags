@@ -32,7 +32,7 @@ let currentUser = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.user) || "null"
 const isOwnerUser = () => !!currentUser && currentUser.role === "Owner";
 
 // -----------------------------------------------------------------------------
-// BACKEND LINK (Supabase via supabase-api.js). Falls back to localStorage if offline.
+// BACKEND LINK (Supabase is authoritative; no local database fallback).
 // -----------------------------------------------------------------------------
 let apiOnline = false;
 
@@ -88,28 +88,24 @@ const DEFAULT_INVENTORY = {
   "LF-50D-FRO": {"sku": "LF-50D-FRO", "name": "Frosty Dew (Deluxe 50ml)", "rack": "Rack D3", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4}
 };
 
-let inventoryDB = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.db) || "null")) || structuredClone(DEFAULT_INVENTORY);
+let inventoryDB = structuredClone(DEFAULT_INVENTORY); // Display fallback only; never treated as persisted data.
 
 // Pages register a callback to repaint when the inventory changes.
 const inventoryListeners = [];
 function onInventoryChange(fn) { inventoryListeners.push(fn); }
 
 function persistDB() {
-  if (!apiOnline && !SHARED_DEVICE_MODE) {
-    localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(inventoryDB));
-  }
+  // Inventory changes must be committed by Supabase RPCs before updating the UI.
   inventoryListeners.forEach(fn => fn());
 }
 
 // -----------------------------------------------------------------------------
 // ORDERS STATE
 // -----------------------------------------------------------------------------
-let ordersDB = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "null")) || [];
+let ordersDB = []; // Orders are always loaded from Supabase; never use browser-local order records.
 
 function persistOrders() {
-  if (!apiOnline && !SHARED_DEVICE_MODE) {
-    localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(ordersDB));
-  }
+  // Orders are written through Supabase RPCs only.
 }
 
 function updateOrdersBadge() {
@@ -122,9 +118,8 @@ function updateOrdersBadge() {
 
 // Refresh ordersDB from the server (when online) and update the nav badge.
 async function fetchOrders() {
-  if (apiOnline) {
-    try { ordersDB = (await api("orders")).orders; } catch (e) {}
-  }
+  if (!apiOnline) throw new Error("Supabase is unavailable. Orders cannot be loaded.");
+  ordersDB = (await api("orders")).orders;
   updateOrdersBadge();
 }
 
@@ -175,12 +170,18 @@ async function initData({ withSession = false } = {}) {
     const pub = await api("public_catalog");
     inventoryDB = {};
     pub.products.forEach(p => { inventoryDB[p.sku] = p; });
-  } catch (e) {}
+  } catch (e) {
+    console.error("Unable to load the live Supabase catalogue:", e);
+    if (withSession) currentUser = null;
+  }
   if (!withSession) return;
   try {
     currentUser = (await api("me")).user;
     if (currentUser) await syncFromServer();
-  } catch (e) { currentUser = null; }
+  } catch (e) {
+    console.error("Unable to verify the Supabase session:", e);
+    currentUser = null;
+  }
   if (currentUser) sessionStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
   else sessionStorage.removeItem(STORAGE_KEYS.user);
 }

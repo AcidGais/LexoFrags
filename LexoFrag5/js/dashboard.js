@@ -219,6 +219,12 @@ async function saveStockUpdate() {
 
   const oldVal = item.stock;
   const diff = parsed - oldVal;
+  if (!apiOnline) {
+    feedback.textContent = "Supabase is unavailable. Stock was not changed.";
+    feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
+    feedback.classList.remove("hidden");
+    return;
+  }
 
   if (apiOnline) {
     try {
@@ -230,10 +236,6 @@ async function saveStockUpdate() {
       feedback.classList.remove("hidden");
       return;
     }
-  } else {
-    item.stock = parsed;
-    addAuditEntry(selectedSKU, oldVal, parsed, diff);
-    renderAuditLog();
   }
 
   document.getElementById("current-stock-display").textContent = parsed;
@@ -309,6 +311,7 @@ async function handleAddNewSku(event) {
   const regular_price = Math.max(0, parseFloat(document.getElementById("new-sku-regular").value) || 0);
   const sale_price = Math.max(0, parseFloat(document.getElementById("new-sku-sale").value) || 0);
   if (!code || !name) return;
+  if (!apiOnline) { alert("Supabase is unavailable. The product was not added."); return; }
 
   if (apiOnline) {
     try {
@@ -318,10 +321,6 @@ async function handleAddNewSku(event) {
       alert(e.message);
       return;
     }
-  } else {
-    inventoryDB[code] = { sku: code, name, rack, stock, line, size_ml, regular_price, sale_price };
-    addAuditEntry(code, 0, stock, stock);
-    renderAuditLog();
   }
 
   persistDB();

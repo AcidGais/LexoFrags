@@ -438,7 +438,7 @@ function renderBagDrawer() {
 }
 
 // -----------------------------------------------------------------------------
-// PUBLIC STOREFRONT CHECKOUT (writes to Supabase or localStorage)
+// PUBLIC STOREFRONT CHECKOUT (Supabase is the only order database)
 // -----------------------------------------------------------------------------
 async function handleStoreCheckout(event) {
   event.preventDefault();
@@ -452,6 +452,7 @@ async function handleStoreCheckout(event) {
   };
 
   if (shoppingBag.length === 0) return showFb("Please add at least one fragrance to your bag.", false);
+  if (!apiOnline) return showFb("Our ordering service is temporarily unavailable. Your order was not submitted. Please try again later.", false);
 
   for (const item of shoppingBag) {
     const p = inventoryDB[item.sku];
@@ -473,32 +474,14 @@ async function handleStoreCheckout(event) {
     return { sku: item.sku, name: p.name, qty: item.qty, price: Number(p.sale_price), unit_price: Number(p.sale_price) };
   });
 
-  if (apiOnline) {
-    try {
-      const res = await api("public_order", { customer_name, phone, address, notes, donation: totals.donation, items: orderItems });
-      const pub = await api("public_catalog");
-      inventoryDB = {};
-      pub.products.forEach(p => { inventoryDB[p.sku] = p; });
-      showFb(`Thank you, ${customer_name}. Order ${res.order_no} confirmed (${RM(totals.grandTotal)}).`, true);
-    } catch (e) {
-      return showFb(e.message, false);
-    }
-  } else {
-    const order_no = "ORD-" + String(ordersDB.length + 1).padStart(5, "0");
-    orderItems.forEach(l => {
-      const p = inventoryDB[l.sku];
-      addAuditEntry(l.sku, p.stock, p.stock - l.qty, -l.qty);
-      p.stock -= l.qty;
-    });
-    ordersDB.unshift({
-      id: Date.now(), order_no, customer_name, phone, address,
-      channel: "Website", status: "New", notes, total: totals.grandTotal,
-      staff: "Online Storefront",
-      time_label: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      items: orderItems.map(l => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: l.unit_price }))
-    });
-    persistOrders();
-    showFb(`Thank you, ${customer_name}. Order ${order_no} confirmed (${RM(totals.grandTotal)}).`, true);
+  try {
+    const res = await api("public_order", { customer_name, phone, address, notes, donation: totals.donation, items: orderItems });
+    const pub = await api("public_catalog");
+    inventoryDB = {};
+    pub.products.forEach(p => { inventoryDB[p.sku] = p; });
+    showFb(`Thank you, ${customer_name}. Order ${res.order_no} confirmed (${RM(totals.grandTotal)}).`, true);
+  } catch (e) {
+    return showFb(e.message || "Unable to submit your order. Please try again.", false);
   }
 
   persistDB();
