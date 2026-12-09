@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0001cf" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="images/logo.png" type="image/png" />
+  <link rel="apple-touch-icon" href="images/icon-192.png" />
+  <title>Stock Audit — LexoFrag Ops</title>
+  <!-- Hide Ops pages until the sign-in check passes (no flash of protected content) -->
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <style>html.auth-pending body { visibility: hidden; }</style>
+  <noscript><style>html.auth-pending body { visibility: visible; }</style></noscript>
+  <!-- Tailwind CSS v4 Play CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" crossorigin="anonymous"></script>
+  <!-- HTML5 QR & Barcode Scanner Library (pinned 2.3.8 with SRI) -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"
+    integrity="sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvethqHMdKA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"></script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #reader video {
+      border-radius: 0.75rem;
+      object-fit: cover;
+      width: 100% !important;
+    }
+  </style>
+  <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="stylesheet" href="byredo-theme.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="dashboard">
+
+  <!-- Ops workspace. The header and the Stock Audit / Orders nav are injected by js/layout.js -->
+  <div id="app-view" class="flex flex-1 flex-col">
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+
+      <section class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
+          <span class="text-[11px] font-medium text-slate-500 block">Registered SKUs</span>
+          <span id="kpi-total-skus" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 block">14</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
+          <span class="text-[11px] font-medium text-slate-500 block">Total Bottles</span>
+          <span id="kpi-total-units" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-0.5 block">200</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
+          <span class="text-[11px] font-medium text-slate-500 block">Low Stock (≤5)</span>
+          <span id="kpi-low-stock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5 block">0</span>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <section class="lg:col-span-5 flex flex-col gap-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <div>
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-blue-600">US01 • Scanner</span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Scan Product Barcode</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  id="flip-camera-btn"
+                  type="button"
+                  onclick="flipCamera()"
+                  title="Switch camera"
+                  class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-800 hover:bg-slate-100 transition cursor-pointer">
+                  Flip Camera
+                </button>
+                <button
+                  id="toggle-camera-btn"
+                  type="button"
+                  onclick="toggleCamera()"
+                  class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer">
+                  Start Camera
+                </button>
+              </div>
+            </div>
+
+            <div class="relative rounded-xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden min-h-[230px] lg:min-h-[340px] flex flex-col items-center justify-center">
+              <div id="reader" class="w-full"></div>
+              <div id="camera-placeholder" class="p-6 text-center">
+                <div class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center mx-auto mb-2.5 text-slate-500">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 14.625h2.25m2.25 0h1.5m-6 3h1.5m2.25 0h2.25m-6 2.25h6" />
+                  </svg>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600">Tap <strong class="text-slate-900">Start Camera</strong> to scan a bottle barcode on mobile, laptop, or PC.</p>
+              </div>
+            </div>
+
+            <div id="camera-alert" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+            <form onsubmit="handleManualLookup(event)" class="mt-4 pt-4 border-t border-slate-200">
+              <label for="manual-sku" class="block text-xs font-semibold text-slate-700 mb-1.5">Manual SKU / Barcode Entry</label>
+              <div class="flex gap-2">
+                <input
+                  id="manual-sku"
+                  type="text"
+                  placeholder="e.g. LF-10C-VAN"
+                  class="flex-1 bg-white border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400"
+                />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white transition cursor-pointer">
+                  Lookup
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-200">
+              <p class="text-[11px] font-medium text-slate-500 mb-2">QA Quick Simulate Scan:</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="lookupBarcode('LF-10C-VAN')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-10C-VAN</button>
+                <button type="button" onclick="lookupBarcode('LF-10D-APL')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-10D-APL</button>
+                <button type="button" onclick="lookupBarcode('LF-50S-VAN')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-50S-VAN</button>
+                <button type="button" onclick="lookupBarcode('INVALID-999')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer">Unknown SKU</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+          <div id="not-found-card" class="hidden bg-red-50 border border-red-200 rounded-2xl p-4">
+            <div class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-bold text-xs shrink-0">!</span>
+              <div>
+                <h3 class="text-sm font-bold text-red-800">SKU Not Found</h3>
+                <p id="not-found-text" class="text-xs text-red-700 mt-0.5">Barcode is not registered in the LexoFrag inventory database.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="product-card" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+              <div>
+                <span id="sku-badge" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-1.5">
+                  LF-10C-VAN
+                </span>
+                <h2 id="product-name" class="text-lg sm:text-xl font-bold text-slate-900">
+                  Vanilla Ice (Classic 10ml)
+                </h2>
+                <p id="product-meta" class="text-xs text-slate-500 mt-0.5">
+                  Heat-Resistant Liquid Formula • Classic Edition 10ml • Rack A2
+                </p>
+              </div>
+              <div class="text-right bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">On Hand</span>
+                <span id="current-stock-display" class="text-2xl sm:text-3xl font-bold text-emerald-600">20</span>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-2">
+                Adjust Stock Quantity (TikTok Sale / Restock)
+              </label>
+              <div class="flex items-center gap-2 sm:gap-3 w-full">
+                <button
+                  type="button"
+                  onclick="stepQuantity(-1)"
+                  aria-label="Decrease quantity"
+                  class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-300 text-2xl font-bold text-slate-800 transition cursor-pointer">
+                  −
+                </button>
+
+                <input
+                  id="stock-input"
+                  type="number"
+                  min="0"
+                  value="20"
+                  oninput="handleDirectInput()"
+                  class="flex-1 min-w-0 w-0 h-12 sm:h-14 text-center text-2xl font-bold bg-white border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none rounded-xl text-slate-900"
+                />
+
+                <button
+                  type="button"
+                  onclick="stepQuantity(1)"
+                  aria-label="Increase quantity"
+                  class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-300 text-2xl font-bold text-slate-800 transition cursor-pointer">
+                  +
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 mt-3">
+                <button type="button" onclick="stepQuantity(-1)" class="py-2 px-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 transition cursor-pointer">
+                  -1 TikTok Sale
+                </button>
+                <button type="button" onclick="stepQuantity(-5)" class="py-2 px-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 transition cursor-pointer">
+                  -5 Bundle Sale
+                </button>
+                <button type="button" onclick="stepQuantity(10)" class="py-2 px-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 transition cursor-pointer">
+                  +10 Restock
+                </button>
+              </div>
+
+              <div id="save-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
+
+              <button
+                type="button"
+                onclick="saveStockUpdate()"
+                class="mt-4 w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                Save Stock Update
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Rack Inventory List</h3>
+                <p class="text-[11px] text-slate-500">Tap any item to load into the stock adjuster</p>
+              </div>
+              <button
+                id="open-add-sku-btn"
+                type="button"
+                onclick="toggleAddSkuModal(true)"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                + Add SKU
+              </button>
+            </div>
+
+            <input id="inv-filter" type="text" oninput="refreshInventoryUI()" placeholder="Filter by scent, SKU or rack"
+              class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-2 pr-2">SKU</th>
+                    <th class="py-2 px-2">Fragrance</th>
+                    <th class="py-2 px-2">Rack</th>
+                    <th class="py-2 pl-2 text-right">Stock</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Audit Activity Log</h3>
+            </div>
+            <ul id="audit-log" class="space-y-2 text-xs text-slate-600">
+              <li class="py-2 text-center text-slate-400">No stock updates recorded in this session yet.</li>
+            </ul>
+          </div>
+
+        </section>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Modal: add new SKU (owner only) -->
+  <div id="add-sku-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-lg">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Register New Fragrance SKU</h3>
+        <button type="button" onclick="toggleAddSkuModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="handleAddNewSku(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Barcode / SKU Code</label>
+          <input id="new-sku-code" type="text" required placeholder="e.g. LF-10C-STR" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Product Name</label>
+          <input id="new-sku-name" type="text" required placeholder="e.g. Sweet Strawberry (Classic 10ml)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rack Location</label>
+            <input id="new-sku-rack" type="text" required placeholder="e.g. Rack B2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Stock</label>
+            <input id="new-sku-stock" type="number" min="0" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Edition</label>
+            <select id="new-sku-line" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option>Classic Edition</option><option>Signature</option><option>Deluxe Edition</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Size (ml)</label>
+            <input id="new-sku-size" type="number" min="1" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Regular Price (RM)</label>
+            <input id="new-sku-regular" type="number" min="0" step="0.01" required value="9.90" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sale Price (RM)</label>
+            <input id="new-sku-sale" type="number" min="0" step="0.01" required value="4.95" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="toggleAddSkuModal(false)" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">
+            Save SKU
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/supabase.min.js"></script>
+  <script src="js/supabase-api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
