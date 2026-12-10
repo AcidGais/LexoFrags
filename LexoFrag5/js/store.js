@@ -63,6 +63,7 @@ let sulamOption = "none";
 // TRANSPARENT HEADER OVER HERO (index.html only)
 // -----------------------------------------------------------------------------
 function updateHeaderScrollState() {
+  if (typeof syncOldHeaderState === "function") syncOldHeaderState();
   const header = document.getElementById("storefront-header");
   if (!header) return;
   const onHero = document.body.dataset.page === "home" && window.scrollY < window.innerHeight * 0.72;

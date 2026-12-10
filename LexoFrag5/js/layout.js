@@ -6,6 +6,20 @@
 
 const STOREFRONT_HEADER_HTML = `
   <header id="storefront-header" class="site-header sticky top-0 z-40 transition-colors duration-300">
+    /* Match old storefront header: dark over home hero, solid #f5f5f2 on scroll/subpages */
+    function syncOldHeaderState() {
+      const hdr = document.getElementById("storefront-header") || document.getElementById("store-header");
+      const brand = document.getElementById("header-compact-brand");
+      if (!hdr) return;
+      const onHero = document.body.dataset.page === "home" && window.scrollY < window.innerHeight * 0.72;
+      hdr.classList.toggle("is-hero", onHero);
+      hdr.classList.toggle("is-solid", !onHero);
+      hdr.classList.remove("is-transparent");
+      if (brand) brand.classList.toggle("hidden", onHero);
+    }
+    window.addEventListener("scroll", syncOldHeaderState, { passive: true });
+    window.addEventListener("DOMContentLoaded", syncOldHeaderState);
+
     <div class="max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 grid grid-cols-3 items-center">
       <!-- Left: Minimal Hamburger Menu Trigger -->
       <div class="flex items-center justify-start">
