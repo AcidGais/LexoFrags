@@ -64,7 +64,7 @@ const RM = (n) => "RM " + Number(n || 0).toFixed(2);
 function safeUrl(url, fallback = "#") {
   const raw = String(url || "").trim();
   if (!raw) return fallback;
-  if (/^(https?:\/\/|\/(?!\/)|\.\/|\.\.\/)/i.test(raw)) return esc(raw);
+  if (/^(https?:\/\/|\/(?!\/)|\.\/|\.\.\/|images\/)/i.test(raw)) return esc(raw);
   return fallback;
 }
 
