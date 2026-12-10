@@ -773,6 +773,42 @@ select {
   #store-header.is-solid .hero-bar-btn {
     color: var(--ink);
   }
+#storefront-header.is-hero {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: rgba(14, 14, 14, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 3px solid var(--brand);
+    color: var(--paper);
+  }
+  #storefront-header.is-hero .header-action-btn,
+  #storefront-header.is-hero .brand-wordmark {
+    color: var(--paper);
+  }
+  #storefront-header.is-solid {
+    position: sticky;
+    top: 0;
+    background: rgba(245, 245, 242, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    border-top: 3px solid var(--brand);
+    color: var(--ink);
+  }
+  body[data-page="home"] #storefront-header.is-solid {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  #storefront-header.is-solid .header-action-btn,
+  #storefront-header.is-solid .brand-wordmark {
+    color: var(--ink);
+  }
 
   /* Blurred Ambient Hero Fill (eliminates solid bars when screen ratio differs) */
   .hero-ambient-bg {
