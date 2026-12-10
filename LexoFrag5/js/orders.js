@@ -57,7 +57,7 @@ function addOrderLine() {
   const qty = Math.max(1, parseInt(document.getElementById("order-qty").value, 10) || 1);
   const p = inventoryDB[sku];
   if (!p) return;
-  const existing = orderLines.find(l => l.sku === sku);
+  const existing = orderLines.find(l => l.sku === sku && !l.combo);
   if (existing) existing.qty += qty;
   else orderLines.push({ sku, name: p.name, qty, price: Number(p.sale_price || 0) });
   document.getElementById("order-qty").value = 1;
@@ -66,10 +66,10 @@ function addOrderLine() {
 
 // Combo shortcuts: 3 × 10ml = RM 14.00, 3 × 50ml = RM 45.00
 function addCombo(sizeMl) {
-  const unit = sizeMl === 10 ? 14 / 3 : 15;
+  const prices = sizeMl === 10 ? [4.67, 4.67, 4.66] : [15, 15, 15];
   const picks = Object.values(inventoryDB).filter(p => Number(p.size_ml) === sizeMl && p.stock > 0).slice(0, 3);
   if (picks.length < 3) return alert("Need at least 3 in-stock " + sizeMl + "ml scents for a combo.");
-  picks.forEach(p => orderLines.push({ sku: p.sku, name: p.name, qty: 1, price: +unit.toFixed(2) }));
+  picks.forEach((p, i) => orderLines.push({ sku: p.sku, name: p.name, qty: 1, price: prices[i], combo: true }));
   renderOrderLines();
 }
 
@@ -99,14 +99,12 @@ async function handlePlaceOrder(event) {
     items: orderLines.map(l => ({ sku: l.sku, qty: l.qty, price: l.price }))
   };
 
-  if (apiOnline) {
-    try {
-      const res = await api("order_create", payload);
-      await syncFromServer();
-      await loadOrders();
-      showOrderFeedback(`Order ${res.order_no} recorded and stock deducted.`);
-    } catch (e) { return showOrderFeedback(e.message, false); }
-  }
+  try {
+    const res = await api("order_create", payload);
+    try { await syncFromServer(); await loadOrders(); }
+    catch (e) { console.error("Order saved, but refresh failed:", e); }
+    showOrderFeedback(`Order ${res.order_no} recorded and stock deducted.`);
+  } catch (e) { return showOrderFeedback(e.message, false); }
   persistDB();
   orderLines = [];
   event.target.reset();
@@ -115,13 +113,13 @@ async function handlePlaceOrder(event) {
 
 async function advanceOrder(id, nextStatus) {
   if (!apiOnline) return showOrderFeedback("Supabase is unavailable. The order was not changed.", false);
-  if (apiOnline) {
+  try {
+    await api("order_status", { id, status: nextStatus });
     try {
-      await api("order_status", { id, status: nextStatus });
       if (nextStatus === "Cancelled") await syncFromServer();
       await loadOrders();
-    } catch (e) { return showOrderFeedback(e.message, false); }
-  }
+    } catch (e) { console.error("Status saved, but refresh failed:", e); }
+  } catch (e) { return showOrderFeedback(e.message, false); }
   persistDB();
   showOrderFeedback(`Order updated to ${nextStatus}.`);
 }
@@ -212,3 +210,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   renderOrderLines();
   await loadOrders();
 });
+
+handlePlaceOrder = guardBusy(handlePlaceOrder);
+advanceOrder = guardBusy(advanceOrder);

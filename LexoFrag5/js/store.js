@@ -53,7 +53,6 @@ function renderStorefront() {
   updateHeaderChrome();
 }
 
-window.addEventListener("scroll", updateHeaderChrome, { passive: true });
 
 let shopFilter = "All";
 let shoppingBag = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.bag) || "null")) || [];
@@ -226,7 +225,11 @@ function initHeroCarousel() {
     }, 90);
   }, { passive: true });
 
-  window.addEventListener("resize", () => updateHeroCarousel(heroCurrentIndex, { smooth: false }));
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => updateHeroCarousel(heroCurrentIndex, { smooth: false }), 150);
+  });
 
   updateHeroCarousel(0, { smooth: false });
   startHeroAutoplay();
@@ -259,12 +262,12 @@ function productCardHTML(p) {
 
   return `
     <article class="product-card">
-      <div onclick="openProductDetail('${esc(p.sku)}')" class="product-media cursor-pointer">
+      <div data-sku="${esc(p.sku)}" onclick="openProductDetail(this.dataset.sku)" class="product-media cursor-pointer">
         ${mediaHTML}
         ${outOfStock ? `<span class="sold-out-tag">Sold Out</span>` : ""}
       </div>
       <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-        <div onclick="openProductDetail('${esc(p.sku)}')" class="cursor-pointer">
+        <div data-sku="${esc(p.sku)}" onclick="openProductDetail(this.dataset.sku)" class="cursor-pointer">
           <span class="block text-[10px] uppercase tracking-[0.14em] text-slate-500">${esc(p.line)} • ${p.size_ml}ml</span>
           <h4 class="text-sm font-medium text-slate-900 mt-0.5">${esc(p.name)}</h4>
           <div class="flex items-baseline gap-2 mt-1.5">
@@ -275,7 +278,7 @@ function productCardHTML(p) {
         <button
           type="button"
           ${outOfStock ? "disabled" : ""}
-          onclick="addToBag('${esc(p.sku)}', 1)"
+          data-sku="${esc(p.sku)}" onclick="addToBag(this.dataset.sku, 1)"
           class="btn ${outOfStock ? "btn-ghost opacity-50 cursor-not-allowed" : "btn-primary"} btn-sm w-full">
           ${outOfStock ? "Out of Stock" : "Add to Bag"}
         </button>
@@ -453,9 +456,9 @@ function renderBagDrawer() {
             <span class="block text-[11px] text-slate-500">${RM(p.sale_price)} each</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="updateBagQty('${esc(item.sku)}', -1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">−</button>
+            <button type="button" data-sku="${esc(item.sku)}" onclick="updateBagQty(this.dataset.sku, -1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">−</button>
             <span class="text-xs font-semibold w-4 text-center">${item.qty}</span>
-            <button type="button" onclick="updateBagQty('${esc(item.sku)}', 1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">+</button>
+            <button type="button" data-sku="${esc(item.sku)}" onclick="updateBagQty(this.dataset.sku, 1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">+</button>
             <span class="text-xs font-semibold text-slate-900 w-16 text-right">${RM(lineTotal)}</span>
           </div>
         </li>
@@ -508,9 +511,11 @@ async function handleStoreCheckout(event) {
 
   try {
     const res = await api("public_order", { customer_name, phone, address, notes, donation: totals.donation, items: orderItems });
-    const pub = await api("public_catalog");
-    inventoryDB = {};
-    pub.products.forEach(p => { inventoryDB[p.sku] = p; });
+    try {
+      const pub = await api("public_catalog");
+      inventoryDB = {};
+      pub.products.forEach(p => { inventoryDB[p.sku] = p; });
+    } catch (e) { console.error("Order saved, but catalogue refresh failed:", e); }
     showFb(`Thank you, ${customer_name}. Order ${res.order_no} confirmed (${RM(totals.grandTotal)}).`, true);
   } catch (e) {
     return showFb(e.message || "Unable to submit your order. Please try again.", false);
@@ -543,3 +548,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     renderStoreCatalog();
   }
 });
+
+handleStoreCheckout = guardBusy(handleStoreCheckout);

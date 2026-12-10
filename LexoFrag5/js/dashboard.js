@@ -109,7 +109,6 @@ async function applyMobileScannerZoom() {
       );
     }
   };
-  setTimeout(() => { lookupScrollEnabled = true; }, 500);
 })();
 
 function renderAuditFeed(entries) {
@@ -266,7 +265,6 @@ function handleManualLookup(event) {
 function focusProductCard() {
   const card = document.getElementById("product-card");
   if (!card) return;
-  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   card.classList.add("ring-2", "ring-emerald-500");
   setTimeout(() => card.classList.remove("ring-2", "ring-emerald-500"), 900);
 }
@@ -290,9 +288,6 @@ async function lookupBarcode(rawCode, { fromCamera = false } = {}) {
       `Barcode "${code}" is not registered in the LexoFrag inventory database.`;
     notFoundCard.classList.remove("hidden");
     productCard.classList.add("opacity-50");
-    if (fromCamera) {
-      notFoundCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
     return;
   }
 
@@ -353,16 +348,14 @@ async function saveStockUpdate() {
     return;
   }
 
-  if (apiOnline) {
-    try {
-      await api("save", { sku: selectedSKU, new_stock: parsed });
-      await syncFromServer();
-    } catch (e) {
-      feedback.textContent = "Error: " + e.message;
-      feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
-      feedback.classList.remove("hidden");
-      return;
-    }
+  try {
+    await api("save", { sku: selectedSKU, new_stock: parsed });
+    await syncFromServer();
+  } catch (e) {
+    feedback.textContent = "Error: " + e.message;
+    feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
+    feedback.classList.remove("hidden");
+    return;
   }
 
   document.getElementById("current-stock-display").textContent = parsed;
@@ -396,7 +389,7 @@ function refreshInventoryUI() {
       ? "bg-amber-50 text-amber-700 border-amber-200"
       : "bg-emerald-50 text-emerald-700 border-emerald-200";
     return `
-      <tr onclick="lookupBarcode('${esc(item.sku)}'); focusProductCard();" class="hover:bg-slate-50 cursor-pointer transition">
+      <tr data-sku="${esc(item.sku)}" onclick="lookupBarcode(this.dataset.sku); focusProductCard();" class="hover:bg-slate-50 cursor-pointer transition">
         <td class="py-2.5 pr-2 font-mono font-semibold text-slate-900">${esc(item.sku)}</td>
         <td class="py-2.5 px-2 text-slate-700">${esc(item.name)}</td>
         <td class="py-2.5 px-2 text-slate-500">${esc(item.rack)}</td>
@@ -440,14 +433,12 @@ async function handleAddNewSku(event) {
   if (!code || !name) return;
   if (!apiOnline) { alert("Supabase is unavailable. The product was not added."); return; }
 
-  if (apiOnline) {
-    try {
-      await api("add", { code, name, rack, stock, line, size_ml, regular_price, sale_price });
-      await syncFromServer();
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
+  try {
+    await api("add", { code, name, rack, stock, line, size_ml, regular_price, sale_price });
+    await syncFromServer();
+  } catch (e) {
+    alert(e.message);
+    return;
   }
 
   persistDB();
@@ -465,9 +456,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("open-add-sku-btn").classList.toggle("hidden", !isOwnerUser());
   onInventoryChange(refreshInventoryUI);
   refreshInventoryUI();
-  lookupBarcode(selectedSKU);
+  lookupBarcode(selectedSKU).then(() => { lookupScrollEnabled = true; });
   if (!apiOnline) renderAuditLog();
   try {
     await fetchOrders();
   } catch (e) {}
 });
+
+saveStockUpdate = guardBusy(saveStockUpdate);
+handleAddNewSku = guardBusy(handleAddNewSku);

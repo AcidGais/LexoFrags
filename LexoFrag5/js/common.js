@@ -197,3 +197,17 @@ async function initData({ withSession = false } = {}) {
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+// Ignores repeat clicks/submits while the previous request is still running.
+function guardBusy(fn) {
+  let busy = false;
+  return async function (...args) {
+    const ev = args[0];
+    if (busy) { if (ev && ev.preventDefault) ev.preventDefault(); return; }
+    busy = true;
+    const active = document.activeElement;
+    const btn = (ev && ev.submitter) || (active && active.tagName === "BUTTON" ? active : null);
+    if (btn) btn.disabled = true;
+    try { return await fn.apply(this, args); }
+    finally { busy = false; if (btn) btn.disabled = false; }
+  };
+}
