@@ -789,6 +789,20 @@ select {
   #storefront-header.is-hero .brand-wordmark {
     color: var(--paper);
   }
+  /* Remove top blue line and slim down storefront header height */
+  #storefront-header,
+  #storefront-header.is-hero,
+  #storefront-header.is-solid,
+  #store-header.is-hero,
+  #store-header.is-solid {
+    border-top: 0 !important;
+  }
+
+  #storefront-header > div,
+  #store-header > div {
+    height: 2.75rem !important; /* 44px compact bar */
+  }
+  
   #storefront-header.is-solid {
     position: sticky;
     top: 0;
