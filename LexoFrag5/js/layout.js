@@ -217,3 +217,18 @@ const OPS_HEADER_HTML = `
     });
   }
 })();
+
+function updateHeaderChrome() {
+  const hdr = document.getElementById("store-header") || document.getElementById("storefront-header");
+  const compactBrand = document.getElementById("header-compact-brand");
+  if (!hdr) return;
+
+  const onHeroTop = document.body.dataset.page === "home" && window.scrollY < window.innerHeight * 0.72;
+  hdr.classList.toggle("is-hero", onHeroTop);
+  hdr.classList.toggle("is-solid", !onHeroTop);
+  if (compactBrand) compactBrand.classList.toggle("hidden", onHeroTop);
+}
+
+function toggleMenuDrawer(show) {
+  toggleStoreMenu(show);
+}

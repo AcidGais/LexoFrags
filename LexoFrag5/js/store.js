@@ -30,6 +30,31 @@ const SCENT_NOTES = {
   "LF-50D-FRO": "Concentrated 50ml reserve blend of chilled botanical dew and clean alpine air."
 };
 
+Object.assign(PRODUCT_IMAGES, {
+  "LF-10C-MIX": "images/CE_Mixed_Fruit.jpeg",
+  "LF-10C-VAN": "images/CE_Vanilla_Ice.jpeg",
+  "LF-10C-GUM": "images/CE_Sweet_Gummy.jpeg"
+});
+
+function getCarouselStepWidth(track, slides) {
+  const slideWidth = slides[0] ? slides[0].offsetWidth : 0;
+  const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0;
+  return slideWidth + gap;
+}
+
+function applyCarouselTranslate(track, slides, index, extraPx = 0) {
+  const baseOffset = -index * getCarouselStepWidth(track, slides);
+  track.style.transform = `translate3d(${baseOffset + extraPx}px, 0, 0)`;
+}
+
+function renderStorefront() {
+  renderStoreCatalog();
+  updateBagBadge();
+  updateHeaderChrome();
+}
+
+window.addEventListener("scroll", updateHeaderChrome, { passive: true });
+
 let shopFilter = "All";
 let shoppingBag = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.bag) || "null")) || [];
 let sulamOption = "none";

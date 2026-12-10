@@ -9,6 +9,107 @@ let isScanning = false;
 let availableCameras = [];
 let currentCameraIndex = 0;
 
+let scanWatchdogTimer = null;
+let lastDecodedTimestamp = 0;
+let decodeErrorCount = 0;
+let lookupScrollEnabled = false;
+let currentFacingMode = "environment";
+
+function isMobileScannerDevice() {
+  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
+    return navigator.userAgentData.mobile;
+  }
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+}
+
+function setScannerHint(message, isWarning = false) {
+  const alertBox = document.getElementById("camera-alert");
+  if (!alertBox) return;
+  if (!message) {
+    alertBox.classList.add("hidden");
+    return;
+  }
+  alertBox.textContent = message;
+  alertBox.classList.remove("hidden");
+  if (isWarning) {
+    alertBox.classList.remove("bg-red-50", "text-red-700", "border-red-200");
+    alertBox.classList.add("bg-amber-50", "text-amber-800", "border-amber-200");
+  } else {
+    alertBox.classList.remove("bg-amber-50", "text-amber-800", "border-amber-200");
+    alertBox.classList.add("bg-red-50", "text-red-700", "border-red-200");
+  }
+}
+
+function clearScannerWatchdog() {
+  if (scanWatchdogTimer) {
+    clearInterval(scanWatchdogTimer);
+    scanWatchdogTimer = null;
+  }
+  decodeErrorCount = 0;
+}
+
+function startScannerWatchdog() {
+  clearScannerWatchdog();
+  lastDecodedTimestamp = Date.now();
+  scanWatchdogTimer = setInterval(() => {
+    if (!isScanning) return;
+    if (Date.now() - lastDecodedTimestamp >= 5000 && decodeErrorCount > 15) {
+      setScannerHint(
+        "No barcode detected yet: Hold the Code 128 label flat 15–25 cm from the camera with both white margins visible, avoid screen/plastic glare, or enter the SKU manually below.",
+        true
+      );
+    }
+  }, 2000);
+}
+
+function handleScanFrameError(errorMessage) {
+  decodeErrorCount++;
+  const msg = String(errorMessage || "");
+  if (msg && !msg.includes("NotFoundException") && !msg.includes("No MultiFormat Readers")) {
+    setScannerHint(`Scanner read error: ${msg}`, false);
+  }
+}
+
+async function applyMobileScannerZoom() {
+  if (isMobileScannerDevice() && html5QrCode) {
+    try {
+      const track = html5QrCode.getRunningTrackCameraCapabilities();
+      const zoom = track.zoomFeature();
+      if (zoom.isSupported()) {
+        await zoom.apply(Math.min(1.6, zoom.max()));
+      }
+    } catch (e) {}
+  }
+}
+
+(function enableLookupScrollAndFlash() {
+  const origLookup = window.lookupBarcode;
+  if (typeof origLookup !== "function") return;
+  window.lookupBarcode = async function (rawCode, opts) {
+    await origLookup.apply(this, arguments);
+    if (!lookupScrollEnabled) return;
+    const notFound = document.getElementById("not-found-card");
+    const isMissing = notFound && !notFound.classList.contains("hidden");
+    const target = isMissing ? notFound : document.getElementById("product-card");
+    if (!target) return;
+    target.style.scrollMarginTop = "76px";
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!isMissing) {
+      target.animate(
+        [
+          { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "#0001cf" },
+          { boxShadow: "0 0 0 5px rgba(0, 1, 207, 0.16)", borderColor: "#0001cf" },
+          { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "" }
+        ],
+        { duration: 900, easing: "ease-out" }
+      );
+    }
+  };
+  setTimeout(() => { lookupScrollEnabled = true; }, 500);
+})();
+```[cite: 5, 7, 11, 18, 21, 24]
+
 function renderAuditFeed(entries) {
   const log = document.getElementById("audit-log");
   if (!entries || entries.length === 0) {
