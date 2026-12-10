@@ -6,28 +6,45 @@
 
 // Signature 50ml and Classic 10ml product photography mappings.
 const PRODUCT_IMAGES = {
-  "LF-50S-SEA": "images/Breezy_Sea.jpeg",
-  "LF-50S-MIX": "images/Mixed_Fruit.jpeg",
-  "LF-50S-GUM": "images/Sweet_Gummy.jpeg",
-  "LF-50S-VAN": "images/Vanilla_Ice.jpeg",
-  "LF-50S-FLO": "images/Warm_Floral.jpeg"
+  "10CE-MF": "images/10CE_MixedFruit.jpeg",
+  "10CE-VI": "images/10CE_VanillaIce.jpeg",
+  "10CE-SG": "images/10CE_SweetGummy.jpeg",
+  "10DE-DA": "images/10DE_DarkApple.jpeg",
+  "10DE-SS": "images/10DE_SnowySakura.jpeg",
+  "10DE-FD": "images/10DE_FrostyDew.jpeg",
+  "50SE-BS": "images/50SE_BreezySea.jpeg",
+  "50SE-MF": "images/50SE_MixedFruit.jpeg",
+  "50SE-SG": "images/50SE_SweetGummy.jpeg",
+  "50SE-VI": "images/50SE_VanillaIce.jpeg",
+  "50SE-WF": "images/50SE_WarmFloral.jpeg",
+  "50DE-DA": "images/50DE_DarkApple.jpeg",
+  "50DE-SS": "images/50DE_SnowySakura.jpeg",
+  "50DE-FD": "images/50DE_FrostyDew.jpeg",
+  "50DE-SR": "images/50DE_SoftRosie.jpeg",
+  "50HE-BK": "images/50HE_BurjKhalifa.jpeg",
+  "50HE-MH": "images/50HE_MarriotHotel.jpeg",
+  "50HE-SL": "images/50HE_ShangriLux.jpeg"
 };
 
 const SCENT_NOTES = {
-  "LF-10C-MIX": "Tropical orchard fruit blend formulated for daily cabin freshness.",
-  "LF-10C-VAN": "Creamy Madagascar vanilla bean tempered for high cabin heat.",
-  "LF-10C-GUM": "Playful berry-sugar accord in a 10ml rearview hanging vessel.",
-  "LF-10D-APL": "Crisp orchard green apple layered over subtle cedarwood.",
-  "LF-10D-SAK": "Delicate spring cherry blossom with a clean powdery dry-down.",
-  "LF-10D-FRO": "Cool morning mist, white tea leaf, and ozonic air.",
-  "LF-50S-SEA": "Signature 50ml frosted cobalt vessel. Crisp marine air, coastal salt mist, and mineral wood.",
-  "LF-50S-MIX": "Signature 50ml frosted cobalt vessel. Sun-ripened tropical fruits with a bright citrus lift.",
-  "LF-50S-GUM": "Signature 50ml frosted cobalt vessel. Sweet confectionary berry accord with a clean finish.",
-  "LF-50S-VAN": "Signature 50ml frosted cobalt vessel. Rich vanilla bean balanced against warm cabin air.",
-  "LF-50S-FLO": "Signature 50ml frosted cobalt vessel. Velvety white petals, soft amber warmth, and subtle musk.",
-  "LF-50D-APL": "Concentrated 50ml reserve blend of dark red apple, crisp leaf, and warm woods.",
-  "LF-50D-SAK": "Concentrated 50ml reserve blend of Kyoto sakura petals and soft white musk.",
-  "LF-50D-FRO": "Concentrated 50ml reserve blend of chilled botanical dew and clean alpine air."
+  "10CE-MF": "Tropical orchard fruit blend formulated for daily cabin freshness.",
+  "10CE-VI": "Creamy Madagascar vanilla bean tempered for high cabin heat.",
+  "10CE-SG": "Playful berry-sugar accord in a 10ml rearview hanging vessel.",
+  "10DE-DA": "Crisp orchard green apple layered over subtle cedarwood.",
+  "10DE-SS": "Delicate spring cherry blossom with a clean powdery dry-down.",
+  "10DE-FD": "Cool morning mist, white tea leaf, and ozonic air.",
+  "50SE-BS": "Signature 50ml frosted cobalt vessel. Crisp marine air, coastal salt mist, and mineral wood.",
+  "50SE-MF": "Signature 50ml frosted cobalt vessel. Sun-ripened tropical fruits with a bright citrus lift.",
+  "50SE-SG": "Signature 50ml frosted cobalt vessel. Sweet confectionary berry accord with a clean finish.",
+  "50SE-VI": "Signature 50ml frosted cobalt vessel. Rich vanilla bean balanced against warm cabin air.",
+  "50SE-WF": "Signature 50ml frosted cobalt vessel. Velvety white petals, soft amber warmth, and subtle musk.",
+  "50DE-DA": "Concentrated 50ml reserve blend of dark red apple, crisp leaf, and warm woods.",
+  "50DE-SS": "Concentrated 50ml reserve blend of Kyoto sakura petals and soft white musk.",
+  "50DE-FD": "Concentrated 50ml reserve blend of chilled botanical dew and clean alpine air.",
+  "50DE-SR": "Concentrated 50ml reserve blend of velvety red rose petals, morning dew, and soft musk.",
+  "50HE-BK": "Hotel Edition 50ml reserve fragrance inspired by grand tower lobbies, crisp air, and refined woods.",
+  "50HE-MH": "Hotel Edition 50ml reserve fragrance crafted for warm hospitality spaces, amber notes, and clean calm.",
+  "50HE-SL": "Hotel Edition 50ml reserve fragrance blending luxury lounge warmth, soft florals, and smooth woods."
 };
 
 Object.assign(PRODUCT_IMAGES, {
