@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="description" content="Browse all 14 LexoFrag heat-resistant car fragrances: Signature 50ml, Deluxe Edition and Classic 10ml hanging diffusers." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="images/icon-192.png" />
@@ -26,14 +27,22 @@
     }
   </style>
   <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
   <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/store.js"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="shop">
 
   <!-- Page: shop. Header, footer, menu, product modal and bag drawer are injected by js/layout.js -->
   <div id="storefront-shell" class="flex-1 flex flex-col bg-white">
 
-    <div id="store-page-shop" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-14">
+    <div id="store-page-shop" role="main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-14">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-8 border-b border-slate-200">
         <div>
           <span class="block text-[10px] uppercase tracking-[0.2em] text-slate-500 mb-1">Complete Index</span>
@@ -55,10 +64,5 @@
 
   </div>
 
-  <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-api.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/store.js"></script>
 </body>
 </html>

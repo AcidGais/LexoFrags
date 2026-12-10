@@ -8,7 +8,7 @@
 -- ---------- TABLES -----------------------------------------------------------
 create table public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
-  name       text not null check (char_length(name) between 1 and 80),
+  name       text not null check (char_length(trim(name)) between 1 and 80),
   role       text not null check (role in ('Owner','Admin')),
   active     boolean not null default true,
   created_at timestamptz not null default now()
@@ -16,7 +16,7 @@ create table public.profiles (
 
 create table public.products (
   sku           text primary key check (sku ~ '^[A-Z0-9-]{3,32}$'),
-  name          text not null check (char_length(name) between 1 and 120),
+  name          text not null check (char_length(trim(name)) between 1 and 120),
   rack          text not null default '' check (char_length(rack) <= 40),
   stock         integer not null default 0 check (stock >= 0),
   line          text not null default 'Classic Edition' check (char_length(line) <= 40),
@@ -30,10 +30,10 @@ create table public.products (
 create table public.orders (
   id            bigint generated always as identity primary key,
   order_no      text generated always as ('ORD-' || lpad(id::text, 5, '0')) stored,
-  customer_name text not null check (char_length(customer_name) between 1 and 100),
+  customer_name text not null check (char_length(trim(customer_name)) between 1 and 100),
   phone         text not null default '' check (char_length(phone) <= 30),
   address       text not null default '' check (char_length(address) <= 300),
-  channel       text not null check (char_length(channel) between 1 and 40),
+  channel       text not null check (channel in ('TikTok Shop','COD','Direct Message','Website')),
   status        text not null default 'New' check (status in ('New','Packed','Shipped','Delivered','Cancelled')),
   notes         text not null default '' check (char_length(notes) <= 500),
   donation      numeric(10,2) not null default 0 check (donation between 0 and 1),
@@ -69,31 +69,31 @@ create index stock_audit_time_idx on public.stock_audit(created_at desc);
 -- ---------- ROLE HELPERS (used by RLS + functions) ---------------------------
 create function public.is_staff() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and active);
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and active);
 $$;
 
 create function public.is_owner() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and active and role = 'Owner');
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and active and role = 'Owner');
 $$;
 
 create function public._actor() returns text
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select name from public.profiles where id = auth.uid()), 'System');
+  select coalesce((select name from public.profiles where id = (select auth.uid())), 'System');
 $$;
 
--- ---------- ROW LEVEL SECURITY (read-only for staff; no client writes) -------
+-- ---------- ROW LEVEL SECURITY (cached per-statement auth/role checks) -------
 alter table public.profiles    enable row level security;
 alter table public.products    enable row level security;
 alter table public.orders      enable row level security;
 alter table public.order_items enable row level security;
 alter table public.stock_audit enable row level security;
 
-create policy profiles_read on public.profiles    for select to authenticated using (id = auth.uid() or public.is_owner());
-create policy products_read on public.products    for select to authenticated using (public.is_staff());
-create policy orders_read   on public.orders      for select to authenticated using (public.is_staff());
-create policy items_read    on public.order_items for select to authenticated using (public.is_staff());
-create policy audit_read    on public.stock_audit for select to authenticated using (public.is_staff());
+create policy profiles_read on public.profiles    for select to authenticated using (id = (select auth.uid()) or (select public.is_owner()));
+create policy products_read on public.products    for select to authenticated using ((select public.is_staff()));
+create policy orders_read   on public.orders      for select to authenticated using ((select public.is_staff()));
+create policy items_read    on public.order_items for select to authenticated using ((select public.is_staff()));
+create policy audit_read    on public.stock_audit for select to authenticated using ((select public.is_staff()));
 -- No INSERT/UPDATE/DELETE policies anywhere = browser can never write directly.
 
 -- ---------- PUBLIC / SESSION FUNCTIONS ---------------------------------------
@@ -102,8 +102,8 @@ language sql stable security definer set search_path = '' as $$ select true; $$;
 
 create function public.me() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('email', auth.jwt() ->> 'email', 'name', p.name, 'role', p.role)
-  from public.profiles p where p.id = auth.uid() and p.active;
+  select jsonb_build_object('email', (select auth.jwt()) ->> 'email', 'name', p.name, 'role', p.role)
+  from public.profiles p where p.id = (select auth.uid()) and p.active;
 $$;
 
 -- Storefront catalogue: only safe columns (no rack/internal data).
@@ -117,32 +117,41 @@ $$;
 -- ---------- STOCK ------------------------------------------------------------
 create function public.save_stock(p_sku text, p_new_stock int) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_old int;
+declare
+  v_old int;
+  v_sku text := upper(trim(coalesce(p_sku, '')));
 begin
   if not public.is_staff() then raise exception 'Not authorised.'; end if;
+  if v_sku = '' then raise exception 'SKU is required.'; end if;
   if p_new_stock is null or p_new_stock < 0 or p_new_stock > 100000 then
     raise exception 'Stock must be between 0 and 100000.';
   end if;
-  select stock into v_old from public.products where sku = p_sku and active for update;
+  select stock into v_old from public.products where sku = v_sku and active for update;
   if not found then raise exception 'SKU not found.'; end if;
-  update public.products set stock = p_new_stock, updated_at = now() where sku = p_sku;
+  update public.products set stock = p_new_stock, updated_at = now() where sku = v_sku;
   insert into public.stock_audit(sku, old_stock, new_stock, diff, actor, actor_id, reason)
-  values (p_sku, v_old, p_new_stock, p_new_stock - v_old, public._actor(), auth.uid(), 'Manual count');
+  values (v_sku, v_old, p_new_stock, p_new_stock - v_old, public._actor(), auth.uid(), 'Manual count');
 end $$;
 
 create function public.add_product(p_sku text, p_name text, p_rack text, p_stock int, p_line text,
                                    p_size_ml int, p_regular_price numeric, p_sale_price numeric)
 returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_sku  text := upper(trim(coalesce(p_sku, '')));
+  v_name text := trim(coalesce(p_name, ''));
 begin
   if not public.is_owner() then raise exception 'Owner access required.'; end if;
+  if char_length(v_name) not between 1 and 120 then
+    raise exception 'Product name must be between 1 and 120 characters.';
+  end if;
   if coalesce(p_stock, 0) < 0 or coalesce(p_stock, 0) > 100000 then raise exception 'Invalid stock.'; end if;
   insert into public.products(sku, name, rack, stock, line, size_ml, regular_price, sale_price)
-  values (upper(trim(p_sku)), trim(p_name), trim(coalesce(p_rack,'')), coalesce(p_stock,0),
+  values (v_sku, v_name, trim(coalesce(p_rack,'')), coalesce(p_stock,0),
           coalesce(p_line,'Classic Edition'), coalesce(p_size_ml,10),
           coalesce(p_regular_price,0), coalesce(p_sale_price,0));
   if coalesce(p_stock,0) > 0 then
     insert into public.stock_audit(sku, old_stock, new_stock, diff, actor, actor_id, reason)
-    values (upper(trim(p_sku)), 0, p_stock, p_stock, public._actor(), auth.uid(), 'New SKU');
+    values (v_sku, 0, p_stock, p_stock, public._actor(), auth.uid(), 'New SKU');
   end if;
 exception
   when unique_violation then raise exception 'SKU already exists.';
@@ -157,13 +166,18 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_id bigint; v_no text; v_total numeric(10,2) := 0;
   r record; v_stock int; v_price numeric;
+  v_max_lines int := case when p_trust_price then 30 else 10 end;
+  v_max_qty   int := case when p_trust_price then 500 else 25 end;
 begin
+  if p_channel not in ('TikTok Shop','COD','Direct Message','Website') then
+    raise exception 'Invalid order channel.';
+  end if;
   if char_length(trim(coalesce(p_name,''))) not between 1 and 100 then raise exception 'Customer name is required.'; end if;
   if char_length(coalesce(p_phone,'')) > 30 or char_length(coalesce(p_address,'')) > 300
      or char_length(coalesce(p_notes,'')) > 500 then raise exception 'A field is too long.'; end if;
   if coalesce(p_donation,0) < 0 or coalesce(p_donation,0) > 1 then raise exception 'Invalid donation.'; end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and 30 then
-    raise exception 'An order needs 1 to 30 items.';
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and v_max_lines then
+    raise exception 'An order needs 1 to % items.', v_max_lines;
   end if;
 
   insert into public.orders(customer_name, phone, address, channel, notes, donation, staff)
@@ -173,10 +187,12 @@ begin
 
   -- sku order = consistent lock order (no deadlocks between concurrent orders)
   for r in
-    select i->>'sku' as sku, (i->>'qty')::int as qty, (i->>'price')::numeric as price
+    select upper(trim(coalesce(i->>'sku',''))) as sku, (i->>'qty')::int as qty, (i->>'price')::numeric as price
     from jsonb_array_elements(p_items) i order by 1
   loop
-    if r.qty is null or r.qty < 1 or r.qty > 500 then raise exception 'Invalid quantity.'; end if;
+    if r.qty is null or r.qty < 1 or r.qty > v_max_qty then
+      raise exception 'Quantity per line must be between 1 and %.', v_max_qty;
+    end if;
     select stock, sale_price into v_stock, v_price
       from public.products where sku = r.sku and active for update;
     if not found then raise exception 'SKU % not found.', r.sku; end if;
@@ -209,17 +225,22 @@ end $$;
 create function public.place_public_order(p_customer_name text, p_phone text, p_address text,
                                           p_notes text, p_donation numeric, p_items jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_phone   text := trim(coalesce(p_phone, ''));
+  v_address text := trim(coalesce(p_address, ''));
 begin
-  -- per-contact throttle so repeat submissions do not drain stock while allowing normal store traffic
-  if (select count(*) from public.orders
-      where channel = 'Website'
-        and status = 'New'
-        and created_at > now() - interval '1 hour'
-        and ((trim(coalesce(p_phone, '')) <> '' and phone = trim(coalesce(p_phone, '')))
-          or lower(customer_name) = lower(trim(coalesce(p_customer_name, ''))))) >= 10 then
-    raise exception 'Too many recent orders for this contact. Please try again shortly.';
+  if char_length(v_phone) not between 7 and 30 or v_phone !~ '^[0-9+() -]+$' then
+    raise exception 'Please enter a valid phone number.';
   end if;
-  return public._place_order(p_customer_name, p_phone, p_address, 'Website', p_notes,
+  if char_length(v_address) not between 5 and 300 then
+    raise exception 'Please enter a valid delivery address.';
+  end if;
+  -- global throttle so a bot cannot drain stock with junk orders
+  if (select count(*) from public.orders
+      where channel = 'Website' and status = 'New' and created_at > now() - interval '1 hour') >= 30 then
+    raise exception 'We are receiving many orders right now. Please try again shortly.';
+  end if;
+  return public._place_order(p_customer_name, v_phone, v_address, 'Website', p_notes,
                              p_donation, p_items, false, 'Online Storefront', null);
 end $$;
 
@@ -285,3 +306,9 @@ insert into public.products(sku,name,rack,stock,line,size_ml,regular_price,sale_
 ('LF-50D-SAK','Snowy Sakura (Deluxe 50ml)','Rack D2',10,'Deluxe Edition',50,29.90,28.40),
 ('LF-50D-FRO','Frosty Dew (Deluxe 50ml)','Rack D3',10,'Deluxe Edition',50,29.90,28.40);
 
+-- ---------- AFTER RUNNING: create your two users ------------------------------
+-- 1) Dashboard > Authentication > Users > Add user (tick "Auto Confirm").
+-- 2) Copy each user's UUID, then run (replace the UUIDs):
+-- insert into public.profiles(id,name,role) values
+--   ('OWNER-UUID-HERE','Encik Saif','Owner'),
+--   ('STAFF-UUID-HERE','Storeroom Staff','Admin');

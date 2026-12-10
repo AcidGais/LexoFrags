@@ -18,6 +18,31 @@ let decodeErrorCount = 0;
 let lookupScrollEnabled = false;
 let currentFacingMode = "environment";
 
+// Scanner library is loaded on demand (and prefetched when idle) instead of blocking page load.
+let scannerLibPromise = null;
+function loadScannerLib() {
+  if (typeof Html5Qrcode !== "undefined") return Promise.resolve(true);
+  if (scannerLibPromise) return scannerLibPromise;
+  const load = (src, integrity) => new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    if (integrity) el.integrity = integrity;
+    el.crossOrigin = "anonymous";
+    el.referrerPolicy = "no-referrer";
+    el.onload = resolve;
+    el.onerror = () => { el.remove(); reject(new Error("load failed")); };
+    document.head.appendChild(el);
+  });
+  scannerLibPromise = load(
+    "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
+    "sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvethqHMdKA=="
+  )
+    .catch(() => load("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"))
+    .then(() => true)
+    .catch(() => { scannerLibPromise = null; return false; });
+  return scannerLibPromise;
+}
+
 function isMobileScannerDevice() {
   if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
     return navigator.userAgentData.mobile;
@@ -26,13 +51,19 @@ function isMobileScannerDevice() {
     (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
 }
 
+let lastHintKey = "";
+
 function setScannerHint(message, isWarning = false) {
   const alertBox = document.getElementById("camera-alert");
   if (!alertBox) return;
   if (!message) {
     alertBox.classList.add("hidden");
+    lastHintKey = "";
     return;
   }
+  const hintKey = (isWarning ? "w:" : "e:") + message;
+  if (hintKey === lastHintKey && !alertBox.classList.contains("hidden")) return; // no DOM write per frame
+  lastHintKey = hintKey;
   alertBox.textContent = message;
   alertBox.classList.remove("hidden");
   if (isWarning) {
@@ -86,30 +117,25 @@ async function applyMobileScannerZoom() {
   }
 }
 
-(function enableLookupScrollAndFlash() {
-  const origLookup = window.lookupBarcode;
-  if (typeof origLookup !== "function") return;
-  window.lookupBarcode = async function (rawCode, opts) {
-    await origLookup.apply(this, arguments);
-    if (!lookupScrollEnabled) return;
-    const notFound = document.getElementById("not-found-card");
-    const isMissing = notFound && !notFound.classList.contains("hidden");
-    const target = isMissing ? notFound : document.getElementById("product-card");
-    if (!target) return;
-    target.style.scrollMarginTop = "76px";
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (!isMissing) {
-      target.animate(
-        [
-          { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "#0001cf" },
-          { boxShadow: "0 0 0 5px rgba(0, 1, 207, 0.16)", borderColor: "#0001cf" },
-          { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "" }
-        ],
-        { duration: 900, easing: "ease-out" }
-      );
-    }
-  };
-})();
+function scrollToLookupResult() {
+  if (!lookupScrollEnabled) return;
+  const notFound = document.getElementById("not-found-card");
+  const isMissing = notFound && !notFound.classList.contains("hidden");
+  const target = isMissing ? notFound : document.getElementById("product-card");
+  if (!target) return;
+  target.style.scrollMarginTop = "76px";
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!isMissing) {
+    target.animate(
+      [
+        { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "#0001cf" },
+        { boxShadow: "0 0 0 5px rgba(0, 1, 207, 0.16)", borderColor: "#0001cf" },
+        { boxShadow: "0 0 0 0 rgba(0, 1, 207, 0)", borderColor: "" }
+      ],
+      { duration: 900, easing: "ease-out" }
+    );
+  }
+}
 
 function renderAuditFeed(entries) {
   const log = document.getElementById("audit-log");
@@ -163,6 +189,7 @@ async function startCameraWithIndex(index) {
       width: Math.max(50, Math.min(340, Math.floor(viewfinderWidth * 0.85))),
       height: Math.max(50, Math.min(180, Math.floor(viewfinderHeight * 0.55)))
     }),
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
     formatsToSupport: [
       Html5QrcodeSupportedFormats.CODE_128,
       Html5QrcodeSupportedFormats.EAN_13,
@@ -209,16 +236,18 @@ async function toggleCamera() {
       return;
     }
 
-    if (typeof Html5Qrcode === "undefined") {
+    if (!(await loadScannerLib())) {
       alertBox.textContent = "Barcode scanner library failed to load. Check internet connection or use Manual SKU Entry below.";
       alertBox.classList.remove("hidden");
       return;
     }
 
-    try {
-      availableCameras = await Html5Qrcode.getCameras();
-    } catch (e) {
-      availableCameras = [];
+    if (availableCameras.length === 0) {   // cached after first successful lookup
+      try {
+        availableCameras = await Html5Qrcode.getCameras();
+      } catch (e) {
+        availableCameras = [];
+      }
     }
     const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
     currentCameraIndex = backIdx >= 0 ? backIdx : 0;
@@ -288,6 +317,7 @@ async function lookupBarcode(rawCode, { fromCamera = false } = {}) {
       `Barcode "${code}" is not registered in the LexoFrag inventory database.`;
     notFoundCard.classList.remove("hidden");
     productCard.classList.add("opacity-50");
+    scrollToLookupResult();
     return;
   }
 
@@ -306,6 +336,7 @@ async function lookupBarcode(rawCode, { fromCamera = false } = {}) {
   if (fromCamera) {
     focusProductCard();
   }
+  scrollToLookupResult();
 }
 
 // -----------------------------------------------------------------------------
@@ -370,6 +401,12 @@ async function saveStockUpdate() {
 // -----------------------------------------------------------------------------
 // INVENTORY TABLE & KPI CARDS
 // -----------------------------------------------------------------------------
+let _invFilterTimer = null;
+function debouncedRefreshInventory() {
+  clearTimeout(_invFilterTimer);
+  _invFilterTimer = setTimeout(refreshInventoryUI, 150);
+}
+
 function refreshInventoryUI() {
   const items = Object.values(inventoryDB);
   const totalSKUs = items.length;
@@ -410,12 +447,21 @@ function toggleAddSkuModal(show) {
   if (show && !isOwnerUser()) return;
   const modal = document.getElementById("add-sku-modal");
   if (show) {
+    showAddSkuError("");
     modal.classList.remove("hidden");
     modal.classList.add("flex");
   } else {
     modal.classList.add("hidden");
     modal.classList.remove("flex");
   }
+}
+
+function showAddSkuError(msg) {
+  const box = document.getElementById("add-sku-feedback");
+  if (!box) { if (msg) alert(msg); return; }
+  if (!msg) { box.classList.add("hidden"); return; }
+  box.textContent = msg;
+  box.classList.remove("hidden");
 }
 
 async function handleAddNewSku(event) {
@@ -431,13 +477,14 @@ async function handleAddNewSku(event) {
   const regular_price = Math.max(0, parseFloat(document.getElementById("new-sku-regular").value) || 0);
   const sale_price = Math.max(0, parseFloat(document.getElementById("new-sku-sale").value) || 0);
   if (!code || !name) return;
-  if (!apiOnline) { alert("Supabase is unavailable. The product was not added."); return; }
+  showAddSkuError("");
+  if (!apiOnline) { showAddSkuError("Supabase is unavailable. The product was not added."); return; }
 
   try {
     await api("add", { code, name, rack, stock, line, size_ml, regular_price, sale_price });
     await syncFromServer();
   } catch (e) {
-    alert(e.message);
+    showAddSkuError(e.message);
     return;
   }
 
@@ -457,10 +504,19 @@ window.addEventListener("DOMContentLoaded", async () => {
   onInventoryChange(refreshInventoryUI);
   refreshInventoryUI();
   lookupBarcode(selectedSKU).then(() => { lookupScrollEnabled = true; });
+  setTimeout(loadScannerLib, 1500);   // prefetch scanner off the critical path
   if (!apiOnline) renderAuditLog();
   try {
     await fetchOrders();
   } catch (e) {}
+});
+
+// Release the camera when the tab is hidden.
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden && isScanning && html5QrCode && !cameraBusy) {
+    try { await html5QrCode.stop(); } catch (e) {}
+    resetScannerUI();
+  }
 });
 
 saveStockUpdate = guardBusy(saveStockUpdate);

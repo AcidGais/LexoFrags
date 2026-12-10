@@ -18,7 +18,7 @@
       are still honoured and re-mapped to the palette below.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap');
+/* Hanken Grotesk is now loaded via <link> in each page <head> (no render-blocking @import). */
 
 /* --------------------------------------------------------------------------
    1. TOKENS

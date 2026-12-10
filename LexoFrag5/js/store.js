@@ -55,7 +55,13 @@ function renderStorefront() {
 
 
 let shopFilter = "All";
-let shoppingBag = (!SHARED_DEVICE_MODE && JSON.parse(localStorage.getItem(STORAGE_KEYS.bag) || "null")) || [];
+let shoppingBag = (() => {
+  if (SHARED_DEVICE_MODE) return [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.bag) || "null");
+    return Array.isArray(saved) ? saved : [];
+  } catch (e) { return []; }   // corrupt/blocked storage must not break the whole storefront
+})();
 let sulamOption = "none";
 
 // -----------------------------------------------------------------------------
@@ -112,9 +118,11 @@ function updateHeroCarousel(targetIndex, { smooth = true } = {}) {
   });
 }
 
+let heroInView = true;
+
 function startHeroAutoplay() {
   stopHeroAutoplay();
-  if (!heroIsPlaying || !document.getElementById("hero-track")) return;
+  if (!heroIsPlaying || !heroInView || document.hidden || !document.getElementById("hero-track")) return;
   heroAutoplayTimer = setInterval(() => updateHeroCarousel(heroCurrentIndex + 1), HERO_AUTOPLAY_MS);
 }
 
@@ -231,8 +239,21 @@ function initHeroCarousel() {
     resizeTimer = setTimeout(() => updateHeroCarousel(heroCurrentIndex, { smooth: false }), 150);
   });
 
+  // Only autoplay while the carousel is on screen and the tab is visible.
+  const carouselEl = document.getElementById("hero-carousel");
+  if (carouselEl && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      heroInView = entry.isIntersecting;
+      if (heroInView) startHeroAutoplay(); else stopHeroAutoplay();
+    }, { threshold: 0.2 }).observe(carouselEl);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopHeroAutoplay(); else startHeroAutoplay();
+  });
+
   updateHeroCarousel(0, { smooth: false });
   startHeroAutoplay();
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) toggleHeroPlay();
 }
 
 // -----------------------------------------------------------------------------
@@ -257,12 +278,12 @@ function productCardHTML(p) {
   const img = PRODUCT_IMAGES[p.sku];
   const outOfStock = p.stock <= 0;
   const mediaHTML = img
-    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" />`
+    ? `<img src="${safeUrl(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" />`
     : `<div class="product-media-blank" aria-hidden="true"></div>`;
 
   return `
     <article class="product-card">
-      <div data-sku="${esc(p.sku)}" onclick="openProductDetail(this.dataset.sku)" class="product-media cursor-pointer">
+      <div data-sku="${esc(p.sku)}" onclick="openProductDetail(this.dataset.sku)" role="button" tabindex="0" aria-label="View ${esc(p.name)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(this.dataset.sku)}" class="product-media cursor-pointer">
         ${mediaHTML}
         ${outOfStock ? `<span class="sold-out-tag">Sold Out</span>` : ""}
       </div>
@@ -357,7 +378,7 @@ function closeProductDetail() {
 // -----------------------------------------------------------------------------
 function persistBag() {
   if (!SHARED_DEVICE_MODE) {
-    localStorage.setItem(STORAGE_KEYS.bag, JSON.stringify(shoppingBag));
+    try { localStorage.setItem(STORAGE_KEYS.bag, JSON.stringify(shoppingBag)); } catch (e) {}
   }
   updateBagBadge();
 }
@@ -533,20 +554,23 @@ async function handleStoreCheckout(event) {
 // BOOT
 // -----------------------------------------------------------------------------
 window.addEventListener("DOMContentLoaded", async () => {
-  await initData({ withSession: false });
-  onInventoryChange(renderStoreCatalog);
-
+  // Interactive parts first, so the page responds before the network call returns.
   updateBagBadge();
   updateHeaderScrollState();
   initHeroCarousel();
 
   // shop.html?filter=... preselects an edition or bottle size.
   const urlFilter = new URLSearchParams(window.location.search).get("filter");
-  if (urlFilter && document.getElementById("shop-filters")) {
-    setShopFilter(urlFilter);
-  } else {
-    renderStoreCatalog();
-  }
+  const applyFilterAndRender = () => {
+    if (urlFilter && document.getElementById("shop-filters")) setShopFilter(urlFilter);
+    else renderStoreCatalog();
+  };
+
+  try { applyFilterAndRender(); } catch (e) {}   // paint cached catalogue (if any) immediately
+  await initData({ withSession: false });
+  onInventoryChange(renderStoreCatalog);
+  updateBagBadge();
+  applyFilterAndRender();
 });
 
 handleStoreCheckout = guardBusy(handleStoreCheckout);

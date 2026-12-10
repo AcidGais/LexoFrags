@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="images/icon-192.png" />
@@ -26,7 +27,15 @@
     }
   </style>
   <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
   <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/login.js"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="login">
 
@@ -49,7 +58,7 @@
       <h2 class="text-base font-semibold text-slate-800 mb-1">Sign in to your workspace</h2>
       <p class="text-xs text-slate-500 mb-5">Restricted to authorized Admin and Owner accounts.</p>
 
-      <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700"></div>
+      <div id="login-error" role="alert" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700"></div>
 
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
@@ -84,10 +93,5 @@
     </div>
   </div>
 
-  <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-api.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/login.js"></script>
 </body>
 </html>

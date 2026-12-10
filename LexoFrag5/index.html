@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="description" content="LexoFrag is heat-resistant automotive liquid fragrance designed in Malaysia. Shop 14 scents across Classic 10ml, Signature 50ml and Deluxe editions." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="images/icon-192.png" />
@@ -26,14 +27,22 @@
     }
   </style>
   <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
   <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/store.js"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="home">
 
   <!-- Page: home. Header, footer, menu, product modal and bag drawer are injected by js/layout.js -->
   <div id="storefront-shell" class="flex-1 flex flex-col bg-white">
 
-    <div id="store-page-home" class="flex-1">
+    <div id="store-page-home" role="main" class="flex-1">
 
       <!-- 1. Full-Viewport Byredo Campaign Hero (with Ambient Blurred Side Fill) -->
       <section class="relative w-full h-svh min-h-[560px] bg-[#141312] overflow-hidden flex items-center justify-center">
@@ -48,7 +57,7 @@
         <!-- Sharp Foreground Campaign Image (never cropped) -->
         <img
           src="images/Mainpage.jpg"
-          alt="LexoFrag Signature 50ml Campaign"
+          alt="LexoFrag Signature 50ml Campaign" fetchpriority="high" decoding="async"
           class="relative z-10 w-full h-full object-contain object-center"
         />
 
@@ -134,7 +143,7 @@
           <!-- Slide 1: Breezy Sea -->
           <article class="hero-slide is-active" data-slide="0">
             <div class="hero-slide-frame bg-[#1b1b19]">
-              <img src="images/Breezy_Sea.jpeg" alt="Breezy Sea 50ml" draggable="false" class="w-full h-full object-cover object-center" />
+              <img src="images/Breezy_Sea.jpeg" alt="Breezy Sea 50ml" draggable="false" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
               <div class="hero-caption">
                 <button type="button" onclick="addToBag('LF-50S-SEA', 1)" class="hero-cta-btn">Add • RM 15.34</button>
@@ -148,7 +157,7 @@
           <!-- Slide 2: Warm Floral -->
           <article class="hero-slide" data-slide="1">
             <div class="hero-slide-frame bg-[#1b1b19]">
-              <img src="images/Warm_Floral.jpeg" alt="Warm Floral 50ml" draggable="false" class="w-full h-full object-cover object-center" />
+              <img src="images/Warm_Floral.jpeg" alt="Warm Floral 50ml" draggable="false" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
               <div class="hero-caption">
                 <button type="button" onclick="addToBag('LF-50S-FLO', 1)" class="hero-cta-btn">Add • RM 15.34</button>
@@ -162,7 +171,7 @@
           <!-- Slide 3: Vanilla Ice -->
           <article class="hero-slide" data-slide="2">
             <div class="hero-slide-frame bg-[#1b1b19]">
-              <img src="images/Vanilla_Ice.jpeg" alt="Vanilla Ice 50ml" draggable="false" class="w-full h-full object-cover object-center" />
+              <img src="images/Vanilla_Ice.jpeg" alt="Vanilla Ice 50ml" draggable="false" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
               <div class="hero-caption">
                 <button type="button" onclick="addToBag('LF-50S-VAN', 1)" class="hero-cta-btn">Add • RM 15.34</button>
@@ -176,7 +185,7 @@
           <!-- Slide 4: Mix Fruit -->
           <article class="hero-slide" data-slide="3">
             <div class="hero-slide-frame bg-[#1b1b19]">
-              <img src="images/Mixed_Fruit.jpeg" alt="Mix Fruit 50ml" draggable="false" class="w-full h-full object-cover object-center" />
+              <img src="images/Mixed_Fruit.jpeg" alt="Mix Fruit 50ml" draggable="false" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
               <div class="hero-caption">
                 <button type="button" onclick="addToBag('LF-50S-MIX', 1)" class="hero-cta-btn">Add • RM 15.34</button>
@@ -190,7 +199,7 @@
           <!-- Slide 5: Sweet Gummy -->
           <article class="hero-slide" data-slide="4">
             <div class="hero-slide-frame bg-[#1b1b19]">
-              <img src="images/Sweet_Gummy.jpeg" alt="Sweet Gummy 50ml" draggable="false" class="w-full h-full object-cover object-center" />
+              <img src="images/Sweet_Gummy.jpeg" alt="Sweet Gummy 50ml" draggable="false" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
               <div class="hero-caption">
                 <button type="button" onclick="addToBag('LF-50S-GUM', 1)" class="hero-cta-btn">Add • RM 15.34</button>
@@ -293,10 +302,5 @@
 
   </div>
 
-  <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-api.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/store.js"></script>
 </body>
 </html>

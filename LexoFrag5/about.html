@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="description" content="About LexoFrag: heat-stabilized liquid car fragrances with natural wood diffusion, designed and heat-tested in Malaysia." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="images/icon-192.png" />
@@ -26,14 +27,22 @@
     }
   </style>
   <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
   <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/store.js"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="about">
 
   <!-- Page: about. Header, footer, menu, product modal and bag drawer are injected by js/layout.js -->
   <div id="storefront-shell" class="flex-1 flex flex-col bg-white">
 
-    <div id="store-page-about" class="flex-1">
+    <div id="store-page-about" role="main" class="flex-1">
       <section class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 border-b border-slate-200">
         <div class="lg:col-span-5 bg-[#f5f5f2] border-b lg:border-b-0 lg:border-r border-slate-200 min-h-[340px]">
           <img src="images/Vanilla_Ice.jpeg" alt="LexoFrag Vanilla Ice Bottle" class="w-full h-full object-cover" />
@@ -93,10 +102,5 @@
 
   </div>
 
-  <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-api.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/store.js"></script>
 </body>
 </html>

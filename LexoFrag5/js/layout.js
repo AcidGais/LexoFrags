@@ -48,7 +48,7 @@ const STOREFRONT_OVERLAYS_HTML = `
   </footer>
 
   <!-- Slide-Over Minimal Navigation Menu Drawer -->
-  <div id="store-menu-drawer" class="hidden fixed inset-0 z-50 bg-black/40">
+  <div id="store-menu-drawer" role="dialog" aria-modal="true" aria-label="Site menu" class="hidden fixed inset-0 z-50 bg-black/40">
     <div class="w-full max-w-xs bg-white h-full border-r border-slate-200 flex flex-col justify-between p-6">
       <div>
         <div class="flex items-center justify-between pb-5 border-b border-slate-200">
@@ -78,7 +78,7 @@ const STOREFRONT_OVERLAYS_HTML = `
   </div>
 
   <!-- Quick-View / Product Detail Modal -->
-  <div id="product-detail-modal" class="hidden fixed inset-0 z-50 bg-black/45 items-center justify-center p-4">
+  <div id="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="pdm-title" class="hidden fixed inset-0 z-50 bg-black/45 items-center justify-center p-4">
     <div class="w-full max-w-2xl bg-white border border-slate-900 overflow-hidden grid grid-cols-1 md:grid-cols-2">
       <div id="pdm-media" class="bg-[#f5f5f2] min-h-[260px] flex items-center justify-center border-b md:border-b-0 md:border-r border-slate-200"></div>
       <div class="p-6 flex flex-col justify-between">
@@ -104,7 +104,7 @@ const STOREFRONT_OVERLAYS_HTML = `
   </div>
 
   <!-- Slide-Over Shopping Bag & SULAM Charity Checkout Drawer -->
-  <div id="bag-drawer" class="hidden fixed inset-0 z-50 bg-black/40 justify-end">
+  <div id="bag-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" class="hidden fixed inset-0 z-50 bg-black/40 justify-end">
     <div class="w-full max-w-md bg-white h-full border-l border-slate-900 flex flex-col justify-between overflow-y-auto">
       <div class="p-5 sm:p-6">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200">
@@ -152,7 +152,7 @@ const STOREFRONT_OVERLAYS_HTML = `
           <input id="co-address" type="text" required placeholder="Delivery Address & Postcode" class="w-full px-3 py-2 border border-slate-300 text-xs" />
           <input id="co-notes" type="text" placeholder="Delivery notes (optional)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
 
-          <div id="checkout-feedback" class="hidden p-3 text-xs"></div>
+          <div id="checkout-feedback" role="status" aria-live="polite" class="hidden p-3 text-xs"></div>
 
           <button type="submit" class="btn btn-primary w-full">Place Order</button>
         </form>
@@ -217,17 +217,6 @@ const OPS_HEADER_HTML = `
   }
 })();
 
-function updateHeaderChrome() {
-  const hdr = document.getElementById("store-header") || document.getElementById("storefront-header");
-  const compactBrand = document.getElementById("header-compact-brand");
-  if (!hdr) return;
-
-  const onHeroTop = document.body.dataset.page === "home" && window.scrollY < window.innerHeight * 0.72;
-  hdr.classList.toggle("is-hero", onHeroTop);
-  hdr.classList.toggle("is-solid", !onHeroTop);
-  if (compactBrand) compactBrand.classList.toggle("hidden", onHeroTop);
-}
-
 function syncOldHeaderState() {
   const hdr = document.getElementById("storefront-header") || document.getElementById("store-header");
   const brand = document.getElementById("header-compact-brand");
@@ -239,8 +228,12 @@ function syncOldHeaderState() {
   if (brand) brand.classList.toggle("hidden", onHero);
 }
 
+// Kept as alias: other scripts may still call updateHeaderChrome().
+function updateHeaderChrome() { syncOldHeaderState(); }
+
 let _layoutScrollRaf = false;
-window.addEventListener("scroll", () => {
+// Scroll-driven header state only matters on the home page (hero overlay).
+if (document.body.dataset.page === "home") window.addEventListener("scroll", () => {
   if (_layoutScrollRaf) return;
   _layoutScrollRaf = true;
   requestAnimationFrame(() => {
@@ -253,3 +246,27 @@ window.addEventListener("DOMContentLoaded", syncOldHeaderState);
 function toggleMenuDrawer(show) {
   toggleStoreMenu(show);
 }
+
+// Overlays (menu, product modal, bag, add-SKU): Esc / backdrop click closes, page scroll locks while open.
+(function wireOverlays() {
+  const closers = {
+    "store-menu-drawer": () => toggleStoreMenu(false),
+    "product-detail-modal": () => closeProductDetail(),
+    "bag-drawer": () => toggleBagDrawer(false),
+    "add-sku-modal": () => toggleAddSkuModal(false)
+  };
+  const els = Object.keys(closers).map(id => document.getElementById(id)).filter(Boolean);
+  if (!els.length) return;
+  const isOpen = el => !el.classList.contains("hidden");
+  const syncLock = () => { document.body.style.overflow = els.some(isOpen) ? "hidden" : ""; };
+  const obs = new MutationObserver(syncLock);
+  els.forEach(el => {
+    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    el.addEventListener("click", e => { if (e.target === el) closers[el.id](); });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const open = els.filter(isOpen).pop();
+    if (open) closers[open.id]();
+  });
+})();

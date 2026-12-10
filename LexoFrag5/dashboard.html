@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="images/icon-192.png" />
@@ -17,13 +18,6 @@
   <noscript><style>html.auth-pending body { visibility: visible; }</style></noscript>
   <!-- Tailwind CSS v4 Play CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" crossorigin="anonymous"></script>
-  <!-- HTML5 QR & Barcode Scanner Library (pinned 2.3.8 with SRI) -->
-  <script
-    src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"
-    integrity="sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvethqHMdKA=="
-    crossorigin="anonymous"
-    referrerpolicy="no-referrer"
-    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';"></script>
   <style>
     body {
       background-color: #f8fafc;
@@ -37,7 +31,16 @@
     }
   </style>
   <!-- Byredo-inspired theme (unlayered, overrides Tailwind utilities) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
   <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/dashboard.js"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="dashboard">
 
@@ -49,15 +52,15 @@
       <section class="grid grid-cols-3 gap-3 sm:gap-4">
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
           <span class="text-[11px] font-medium text-slate-500 block">Registered SKUs</span>
-          <span id="kpi-total-skus" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 block">14</span>
+          <span id="kpi-total-skus" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 block">–</span>
         </div>
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
           <span class="text-[11px] font-medium text-slate-500 block">Total Bottles</span>
-          <span id="kpi-total-units" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-0.5 block">200</span>
+          <span id="kpi-total-units" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-0.5 block">–</span>
         </div>
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs">
           <span class="text-[11px] font-medium text-slate-500 block">Low Stock (≤5)</span>
-          <span id="kpi-low-stock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5 block">0</span>
+          <span id="kpi-low-stock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5 block">–</span>
         </div>
       </section>
 
@@ -102,7 +105,7 @@
               </div>
             </div>
 
-            <div id="camera-alert" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
+            <div id="camera-alert" role="status" aria-live="polite" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
 
             <form onsubmit="handleManualLookup(event)" class="mt-4 pt-4 border-t border-slate-200">
               <label for="manual-sku" class="block text-xs font-semibold text-slate-700 mb-1.5">Manual SKU / Barcode Entry</label>
@@ -146,19 +149,13 @@
           <div id="product-card" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
             <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
               <div>
-                <span id="sku-badge" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-1.5">
-                  LF-10C-VAN
-                </span>
-                <h2 id="product-name" class="text-lg sm:text-xl font-bold text-slate-900">
-                  Vanilla Ice (Classic 10ml)
-                </h2>
-                <p id="product-meta" class="text-xs text-slate-500 mt-0.5">
-                  Heat-Resistant Liquid Formula • Classic Edition 10ml • Rack A2
-                </p>
+                <span id="sku-badge" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-1.5">—</span>
+                <h2 id="product-name" class="text-lg sm:text-xl font-bold text-slate-900">Loading…</h2>
+                <p id="product-meta" class="text-xs text-slate-500 mt-0.5">—</p>
               </div>
               <div class="text-right bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">On Hand</span>
-                <span id="current-stock-display" class="text-2xl sm:text-3xl font-bold text-emerald-600">20</span>
+                <span id="current-stock-display" class="text-2xl sm:text-3xl font-bold text-emerald-600">–</span>
               </div>
             </div>
 
@@ -178,8 +175,7 @@
                 <input
                   id="stock-input"
                   type="number"
-                  min="0"
-                  value="20"
+                  min="0" aria-label="Stock quantity"
                   oninput="handleDirectInput()"
                   class="flex-1 min-w-0 w-0 h-12 sm:h-14 text-center text-2xl font-bold bg-white border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none rounded-xl text-slate-900"
                 />
@@ -205,7 +201,7 @@
                 </button>
               </div>
 
-              <div id="save-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
+              <div id="save-feedback" role="status" aria-live="polite" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
 
               <button
                 type="button"
@@ -231,7 +227,7 @@
               </button>
             </div>
 
-            <input id="inv-filter" type="text" oninput="refreshInventoryUI()" placeholder="Filter by scent, SKU or rack"
+            <input id="inv-filter" type="text" oninput="debouncedRefreshInventory()" aria-label="Filter inventory" placeholder="Filter by scent, SKU or rack"
               class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
 
             <div class="overflow-x-auto">
@@ -265,52 +261,54 @@
   </div>
 
   <!-- Modal: add new SKU (owner only) -->
-  <div id="add-sku-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs items-center justify-center p-4">
+  <div id="add-sku-modal" role="dialog" aria-modal="true" aria-labelledby="add-sku-title" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs items-center justify-center p-4">
     <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-lg">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-bold text-slate-900">Register New Fragrance SKU</h3>
-        <button type="button" onclick="toggleAddSkuModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+        <h3 id="add-sku-title" class="text-base font-bold text-slate-900">Register New Fragrance SKU</h3>
+        <button type="button" onclick="toggleAddSkuModal(false)" aria-label="Close" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
       </div>
 
       <form onsubmit="handleAddNewSku(event)" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Barcode / SKU Code</label>
+          <label for="new-sku-code" class="block text-xs font-semibold text-slate-700 mb-1">Barcode / SKU Code</label>
           <input id="new-sku-code" type="text" required placeholder="e.g. LF-10C-STR" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:border-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Product Name</label>
+          <label for="new-sku-name" class="block text-xs font-semibold text-slate-700 mb-1">Product Name</label>
           <input id="new-sku-name" type="text" required placeholder="e.g. Sweet Strawberry (Classic 10ml)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Rack Location</label>
+            <label for="new-sku-rack" class="block text-xs font-semibold text-slate-700 mb-1">Rack Location</label>
             <input id="new-sku-rack" type="text" required placeholder="e.g. Rack B2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Stock</label>
+            <label for="new-sku-stock" class="block text-xs font-semibold text-slate-700 mb-1">Initial Stock</label>
             <input id="new-sku-stock" type="number" min="0" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Edition</label>
+            <label for="new-sku-line" class="block text-xs font-semibold text-slate-700 mb-1">Edition</label>
             <select id="new-sku-line" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
               <option>Classic Edition</option><option>Signature</option><option>Deluxe Edition</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Size (ml)</label>
+            <label for="new-sku-size" class="block text-xs font-semibold text-slate-700 mb-1">Size (ml)</label>
             <input id="new-sku-size" type="number" min="1" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Regular Price (RM)</label>
+            <label for="new-sku-regular" class="block text-xs font-semibold text-slate-700 mb-1">Regular Price (RM)</label>
             <input id="new-sku-regular" type="number" min="0" step="0.01" required value="9.90" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Sale Price (RM)</label>
+            <label for="new-sku-sale" class="block text-xs font-semibold text-slate-700 mb-1">Sale Price (RM)</label>
             <input id="new-sku-sale" type="number" min="0" step="0.01" required value="4.95" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600" />
           </div>
         </div>
+
+        <div id="add-sku-feedback" role="alert" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700"></div>
 
         <div class="flex justify-end gap-2 pt-3">
           <button type="button" onclick="toggleAddSkuModal(false)" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">
@@ -324,11 +322,5 @@
     </div>
   </div>
 
-  <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-api.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/dashboard.js"></script>
 </body>
 </html>
