@@ -800,9 +800,9 @@ select {
 
   #storefront-header > div,
   #store-header > div {
-    height: 2.75rem !important; /* 44px compact bar */
+    height: 2.25rem !important; /* 44px compact bar */
   }
-  
+
   #storefront-header.is-solid {
     position: sticky;
     top: 0;
