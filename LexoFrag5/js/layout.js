@@ -6,7 +6,7 @@
 
 const STOREFRONT_HEADER_HTML = `
   <header id="storefront-header" class="site-header sticky top-0 z-40 transition-colors duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 grid grid-cols-3 items-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-11 grid grid-cols-3 items-center">
       <!-- Left: Minimal Hamburger Menu Trigger -->
       <div class="flex items-center justify-start">
         <button type="button" onclick="toggleStoreMenu(true)" aria-label="Open menu" class="header-action-btn inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.18em] text-slate-900 cursor-pointer py-2">
