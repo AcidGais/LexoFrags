@@ -239,7 +239,15 @@ function syncOldHeaderState() {
   if (brand) brand.classList.toggle("hidden", onHero);
 }
 
-window.addEventListener("scroll", syncOldHeaderState, { passive: true });
+let _layoutScrollRaf = false;
+window.addEventListener("scroll", () => {
+  if (_layoutScrollRaf) return;
+  _layoutScrollRaf = true;
+  requestAnimationFrame(() => {
+    syncOldHeaderState();
+    _layoutScrollRaf = false;
+  });
+}, { passive: true });
 window.addEventListener("DOMContentLoaded", syncOldHeaderState);
 
 function toggleMenuDrawer(show) {

@@ -210,10 +210,14 @@ create function public.place_public_order(p_customer_name text, p_phone text, p_
                                           p_notes text, p_donation numeric, p_items jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
 begin
-  -- global throttle so a bot cannot drain stock with junk orders
+  -- per-contact throttle so repeat submissions do not drain stock while allowing normal store traffic
   if (select count(*) from public.orders
-      where channel = 'Website' and status = 'New' and created_at > now() - interval '1 hour') >= 30 then
-    raise exception 'We are receiving many orders right now. Please try again shortly.';
+      where channel = 'Website'
+        and status = 'New'
+        and created_at > now() - interval '1 hour'
+        and ((trim(coalesce(p_phone, '')) <> '' and phone = trim(coalesce(p_phone, '')))
+          or lower(customer_name) = lower(trim(coalesce(p_customer_name, ''))))) >= 10 then
+    raise exception 'Too many recent orders for this contact. Please try again shortly.';
   end if;
   return public._place_order(p_customer_name, p_phone, p_address, 'Website', p_notes,
                              p_donation, p_items, false, 'Online Storefront', null);
@@ -281,9 +285,3 @@ insert into public.products(sku,name,rack,stock,line,size_ml,regular_price,sale_
 ('LF-50D-SAK','Snowy Sakura (Deluxe 50ml)','Rack D2',10,'Deluxe Edition',50,29.90,28.40),
 ('LF-50D-FRO','Frosty Dew (Deluxe 50ml)','Rack D3',10,'Deluxe Edition',50,29.90,28.40);
 
--- ---------- AFTER RUNNING: create your two users ------------------------------
--- 1) Dashboard > Authentication > Users > Add user (tick "Auto Confirm").
--- 2) Copy each user's UUID, then run (replace the UUIDs):
--- insert into public.profiles(id,name,role) values
---   ('OWNER-UUID-HERE','Encik Saif','Owner'),
---   ('STAFF-UUID-HERE','Storeroom Staff','Admin');

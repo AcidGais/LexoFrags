@@ -31,13 +31,13 @@ function handleLogin(event) {
 async function handleLogout({ clearLocal = SHARED_DEVICE_MODE } = {}) {
   // Release the camera if the Stock Audit page has it open.
   if (typeof isScanning !== "undefined" && isScanning) await toggleCamera();
-  if (apiOnline) { try { await api("logout"); } catch (e) {} }
-  currentUser = null;
   if (clearLocal) {
     clearSharedDeviceStorage();
   } else {
     sessionStorage.removeItem(STORAGE_KEYS.user);
   }
+  if (apiOnline) { try { await api("logout"); } catch (e) {} }
+  currentUser = null;
   window.location.href = "index.html";
 }
 

@@ -8,6 +8,9 @@ let html5QrCode = null;
 let isScanning = false;
 let availableCameras = [];
 let currentCameraIndex = 0;
+let cameraBusy = false;
+let lastScanCode = "";
+let lastScanAt = 0;
 
 let scanWatchdogTimer = null;
 let lastDecodedTimestamp = 0;
@@ -108,7 +111,6 @@ async function applyMobileScannerZoom() {
   };
   setTimeout(() => { lookupScrollEnabled = true; }, 500);
 })();
-```[cite: 5, 7, 11, 18, 21, 24]
 
 function renderAuditFeed(entries) {
   const log = document.getElementById("audit-log");
@@ -134,6 +136,7 @@ function renderAuditLog() {
 // CAMERA BARCODE SCANNER
 // -----------------------------------------------------------------------------
 function resetScannerUI() {
+  clearScannerWatchdog();
   const btn = document.getElementById("toggle-camera-btn");
   const flipBtn = document.getElementById("flip-camera-btn");
   const placeholder = document.getElementById("camera-placeholder");
@@ -169,16 +172,25 @@ async function startCameraWithIndex(index) {
   };
 
   const onDecode = (decodedText) => {
-    lookupBarcode(decodedText.trim().toUpperCase(), { fromCamera: true });
+    const code = decodedText.trim().toUpperCase();
+    const now = Date.now();
+    lastDecodedTimestamp = now;
+    decodeErrorCount = 0;
+    if (code === lastScanCode && now - lastScanAt < 1500) return;
+    lastScanCode = code;
+    lastScanAt = now;
+    lookupBarcode(code, { fromCamera: true });
     if (navigator.vibrate) navigator.vibrate(100);
   };
 
   const cameraTarget = availableCameras.length > 0
     ? availableCameras[index].id
-    : { facingMode: "environment" };
+    : { facingMode: currentFacingMode };
 
-  await html5QrCode.start(cameraTarget, config, onDecode, () => {});
+  await html5QrCode.start(cameraTarget, config, onDecode, handleScanFrameError);
   isScanning = true;
+  await applyMobileScannerZoom();
+  startScannerWatchdog();
   placeholder.classList.add("hidden");
   btn.textContent = "Stop Camera";
   btn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-2xs transition cursor-pointer";
@@ -186,22 +198,24 @@ async function startCameraWithIndex(index) {
 }
 
 async function toggleCamera() {
+  if (cameraBusy) return;
+  cameraBusy = true;
   const alertBox = document.getElementById("camera-alert");
   alertBox.classList.add("hidden");
 
-  if (isScanning && html5QrCode) {
-    try { await html5QrCode.stop(); } catch (e) {}
-    resetScannerUI();
-    return;
-  }
-
-  if (typeof Html5Qrcode === "undefined") {
-    alertBox.textContent = "Barcode scanner library failed to load. Check internet connection or use Manual SKU Entry below.";
-    alertBox.classList.remove("hidden");
-    return;
-  }
-
   try {
+    if (isScanning && html5QrCode) {
+      try { await html5QrCode.stop(); } catch (e) {}
+      resetScannerUI();
+      return;
+    }
+
+    if (typeof Html5Qrcode === "undefined") {
+      alertBox.textContent = "Barcode scanner library failed to load. Check internet connection or use Manual SKU Entry below.";
+      alertBox.classList.remove("hidden");
+      return;
+    }
+
     try {
       availableCameras = await Html5Qrcode.getCameras();
     } catch (e) {
@@ -209,26 +223,34 @@ async function toggleCamera() {
     }
     const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
     currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+    currentFacingMode = currentCameraIndex === 0 ? "environment" : "user";
     await startCameraWithIndex(currentCameraIndex);
   } catch (err) {
     resetScannerUI();
     alertBox.textContent = "Camera unavailable or permission denied. Use Manual SKU Entry or QA Quick Simulate buttons below.";
     alertBox.classList.remove("hidden");
+  } finally {
+    cameraBusy = false;
   }
 }
 
 async function flipCamera() {
-  if (!isScanning || availableCameras.length < 2) return;
+  if (cameraBusy || !isScanning || availableCameras.length < 2) return;
+  cameraBusy = true;
   const alertBox = document.getElementById("camera-alert");
   try {
+    clearScannerWatchdog();
     await html5QrCode.stop();
     isScanning = false;
     currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+    currentFacingMode = /front|user|face/i.test(availableCameras[currentCameraIndex].label) ? "user" : "environment";
     await startCameraWithIndex(currentCameraIndex);
   } catch (err) {
     resetScannerUI();
     alertBox.textContent = "Unable to switch camera. Tap Start Camera to retry.";
     alertBox.classList.remove("hidden");
+  } finally {
+    cameraBusy = false;
   }
 }
 
@@ -445,5 +467,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   refreshInventoryUI();
   lookupBarcode(selectedSKU);
   if (!apiOnline) renderAuditLog();
-  fetchOrders();
+  try {
+    await fetchOrders();
+  } catch (e) {}
 });

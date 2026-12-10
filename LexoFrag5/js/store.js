@@ -4,7 +4,7 @@
    shopping bag drawer + SULAM micro-donation checkout.
    ============================================================================= */
 
-// Only the five Signature 50ml bottles have product photography.
+// Signature 50ml and Classic 10ml product photography mappings.
 const PRODUCT_IMAGES = {
   "LF-50S-SEA": "images/Breezy_Sea.jpeg",
   "LF-50S-MIX": "images/Mixed_Fruit.jpeg",
@@ -533,7 +533,6 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   updateBagBadge();
   updateHeaderScrollState();
-  window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
   initHeroCarousel();
 
   // shop.html?filter=... preselects an edition or bottle size.

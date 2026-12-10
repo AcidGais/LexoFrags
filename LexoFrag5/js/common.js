@@ -8,7 +8,7 @@
 // Set SHARED_DEVICE_MODE = true on shared storeroom tablets/laptops to avoid
 // persisting offline inventory/orders/audit/bag snapshots in localStorage.
 // -----------------------------------------------------------------------------
-const SHARED_DEVICE_MODE = false;
+const SHARED_DEVICE_MODE = true;
 const STORAGE_KEYS = {
   user: "lexofrag_user",
   db: "lexofrag_db_v2",
@@ -23,6 +23,11 @@ function clearSharedDeviceStorage() {
   localStorage.removeItem(STORAGE_KEYS.orders);
   localStorage.removeItem(STORAGE_KEYS.audit);
   localStorage.removeItem(STORAGE_KEYS.bag);
+  try {
+    Object.keys(localStorage)
+      .filter((k) => /^sb-.*-auth-token/i.test(k))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
 }
 
 // -----------------------------------------------------------------------------
