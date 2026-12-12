@@ -3,7 +3,7 @@
    Camera barcode scanner, stock adjuster, rack table, Add SKU modal, audit log.
    ============================================================================= */
 
-let selectedSKU = "LF-10C-VAN";
+let selectedSKU = "10CE-VI";
 let html5QrCode = null;
 let isScanning = false;
 let availableCameras = [];

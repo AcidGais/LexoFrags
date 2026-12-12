@@ -60,9 +60,10 @@ const STOREFRONT_OVERLAYS_HTML = `
 
         <nav class="mt-6 flex flex-col gap-4">
           <a href="index.html" data-nav="home" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Home</a>
-          <a href="shop.html" data-nav="shop" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Shop All (14)</a>
+          <a href="shop.html" data-nav="shop" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Shop All (18)</a>
           <a href="shop.html?filter=Signature" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Signature 50ml</a>
           <a href="shop.html?filter=Deluxe%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Deluxe Edition</a>
+          <a href="shop.html?filter=Hotel%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Hotel Edition</a>
           <a href="shop.html?filter=Classic%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Classic 10ml</a>
           <a href="about.html" data-nav="about" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">About LexoFrag</a>
         </nav>

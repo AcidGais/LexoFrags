@@ -107,13 +107,13 @@
 
             <div id="camera-alert" role="status" aria-live="polite" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
 
-            <form onsubmit="handleManualLookup(event)" class="mt-4 pt-4 border-t border-slate-200">
+           <form onsubmit="handleManualLookup(event)" class="mt-4 pt-4 border-t border-slate-200">
               <label for="manual-sku" class="block text-xs font-semibold text-slate-700 mb-1.5">Manual SKU / Barcode Entry</label>
               <div class="flex gap-2">
                 <input
                   id="manual-sku"
                   type="text"
-                  placeholder="e.g. LF-10C-VAN"
+                  placeholder="e.g. 10CE-VI"
                   class="flex-1 bg-white border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400"
                 />
                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white transition cursor-pointer">
@@ -125,9 +125,9 @@
             <div class="mt-4 pt-3.5 border-t border-slate-200">
               <p class="text-[11px] font-medium text-slate-500 mb-2">QA Quick Simulate Scan:</p>
               <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="lookupBarcode('LF-10C-VAN')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-10C-VAN</button>
-                <button type="button" onclick="lookupBarcode('LF-10D-APL')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-10D-APL</button>
-                <button type="button" onclick="lookupBarcode('LF-50S-VAN')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">LF-50S-VAN</button>
+                <button type="button" onclick="lookupBarcode('10CE-VI')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">10CE-VI</button>
+                <button type="button" onclick="lookupBarcode('10DE-DA')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">10DE-DA</button>
+                <button type="button" onclick="lookupBarcode('50HE-BK')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">50HE-BK</button>
                 <button type="button" onclick="lookupBarcode('INVALID-999')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer">Unknown SKU</button>
               </div>
             </div>

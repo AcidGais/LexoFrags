@@ -77,20 +77,24 @@ function safeUrl(url, fallback = "#") {
 // INVENTORY STATE (shared by storefront, Stock Audit and Orders pages)
 // -----------------------------------------------------------------------------
 const DEFAULT_INVENTORY = {
-  "LF-10C-MIX": {"sku": "LF-10C-MIX", "name": "Mix Fruit (Classic 10ml)", "rack": "Rack A1", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
-  "LF-10C-VAN": {"sku": "LF-10C-VAN", "name": "Vanilla Ice (Classic 10ml)", "rack": "Rack A2", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
-  "LF-10C-GUM": {"sku": "LF-10C-GUM", "name": "Sweet Gummy (Classic 10ml)", "rack": "Rack A3", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
-  "LF-10D-APL": {"sku": "LF-10D-APL", "name": "Dark Apple (Deluxe 10ml)", "rack": "Rack B1", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
-  "LF-10D-SAK": {"sku": "LF-10D-SAK", "name": "Snowy Sakura (Deluxe 10ml)", "rack": "Rack B2", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
-  "LF-10D-FRO": {"sku": "LF-10D-FRO", "name": "Frosty Dew (Deluxe 10ml)", "rack": "Rack B3", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
-  "LF-50S-SEA": {"sku": "LF-50S-SEA", "name": "Breezy Sea (Signature 50ml)", "rack": "Rack C1", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
-  "LF-50S-MIX": {"sku": "LF-50S-MIX", "name": "Mix Fruit (Signature 50ml)", "rack": "Rack C2", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
-  "LF-50S-GUM": {"sku": "LF-50S-GUM", "name": "Sweet Gummy (Signature 50ml)", "rack": "Rack C3", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
-  "LF-50S-VAN": {"sku": "LF-50S-VAN", "name": "Vanilla Ice (Signature 50ml)", "rack": "Rack C4", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
-  "LF-50S-FLO": {"sku": "LF-50S-FLO", "name": "Warm Floral (Signature 50ml)", "rack": "Rack C5", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
-  "LF-50D-APL": {"sku": "LF-50D-APL", "name": "Dark Apple (Deluxe 50ml)", "rack": "Rack D1", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
-  "LF-50D-SAK": {"sku": "LF-50D-SAK", "name": "Snowy Sakura (Deluxe 50ml)", "rack": "Rack D2", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
-  "LF-50D-FRO": {"sku": "LF-50D-FRO", "name": "Frosty Dew (Deluxe 50ml)", "rack": "Rack D3", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4}
+  "10CE-MF": {"sku": "10CE-MF", "name": "Mix Fruit (Classic 10ml)", "rack": "Rack A1", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
+  "10CE-VI": {"sku": "10CE-VI", "name": "Vanilla Ice (Classic 10ml)", "rack": "Rack A2", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
+  "10CE-SG": {"sku": "10CE-SG", "name": "Sweet Gummy (Classic 10ml)", "rack": "Rack A3", "stock": 20, "line": "Classic Edition", "size_ml": 10, "regular_price": 9.9, "sale_price": 4.95},
+  "10DE-DA": {"sku": "10DE-DA", "name": "Dark Apple (Deluxe 10ml)", "rack": "Rack B1", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
+  "10DE-SS": {"sku": "10DE-SS", "name": "Snowy Sakura (Deluxe 10ml)", "rack": "Rack B2", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
+  "10DE-FD": {"sku": "10DE-FD", "name": "Frosty Dew (Deluxe 10ml)", "rack": "Rack B3", "stock": 20, "line": "Deluxe Edition", "size_ml": 10, "regular_price": 12.9, "sale_price": 11.4},
+  "50SE-BS": {"sku": "50SE-BS", "name": "Breezy Sea (Signature 50ml)", "rack": "Rack C1", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
+  "50SE-MF": {"sku": "50SE-MF", "name": "Mix Fruit (Signature 50ml)", "rack": "Rack C2", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
+  "50SE-SG": {"sku": "50SE-SG", "name": "Sweet Gummy (Signature 50ml)", "rack": "Rack C3", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
+  "50SE-VI": {"sku": "50SE-VI", "name": "Vanilla Ice (Signature 50ml)", "rack": "Rack C4", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
+  "50SE-WF": {"sku": "50SE-WF", "name": "Warm Floral (Signature 50ml)", "rack": "Rack C5", "stock": 10, "line": "Signature", "size_ml": 50, "regular_price": 26.99, "sale_price": 15.34},
+  "50DE-DA": {"sku": "50DE-DA", "name": "Dark Apple (Deluxe 50ml)", "rack": "Rack D1", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50DE-SS": {"sku": "50DE-SS", "name": "Snowy Sakura (Deluxe 50ml)", "rack": "Rack D2", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50DE-FD": {"sku": "50DE-FD", "name": "Frosty Dew (Deluxe 50ml)", "rack": "Rack D3", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50DE-SR": {"sku": "50DE-SR", "name": "Soft Rosie (Deluxe 50ml)", "rack": "Rack D4", "stock": 10, "line": "Deluxe Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50HE-BK": {"sku": "50HE-BK", "name": "Burj Khalifa (Hotel Edition 50ml)", "rack": "Rack E1", "stock": 10, "line": "Hotel Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50HE-MH": {"sku": "50HE-MH", "name": "Marriot Hotel (Hotel Edition 50ml)", "rack": "Rack E2", "stock": 10, "line": "Hotel Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4},
+  "50HE-SL": {"sku": "50HE-SL", "name": "Shangri Lux (Hotel Edition 50ml)", "rack": "Rack E3", "stock": 10, "line": "Hotel Edition", "size_ml": 50, "regular_price": 29.9, "sale_price": 28.4}
 };
 
 let inventoryDB = structuredClone(DEFAULT_INVENTORY); // Display fallback only; never treated as persisted data.
