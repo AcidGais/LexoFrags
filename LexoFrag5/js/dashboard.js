@@ -3,7 +3,7 @@
    Camera barcode scanner, stock adjuster, rack table, Add SKU modal, audit log.
    ============================================================================= */
 
-let selectedSKU = "10CE-VI";
+let selectedSKU = "";   // starts empty; the first live product is selected on load (the old default SKU no longer exists)
 let html5QrCode = null;
 let isScanning = false;
 let availableCameras = [];
@@ -503,7 +503,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("open-add-sku-btn").classList.toggle("hidden", !isOwnerUser());
   onInventoryChange(refreshInventoryUI);
   refreshInventoryUI();
-  lookupBarcode(selectedSKU).then(() => { lookupScrollEnabled = true; });
+  const firstSku = Object.keys(inventoryDB).sort()[0];
+  (firstSku ? lookupBarcode(firstSku) : Promise.resolve()).then(() => { lookupScrollEnabled = true; });
   setTimeout(loadScannerLib, 1500);   // prefetch scanner off the critical path
   if (!apiOnline) renderAuditLog();
   try {

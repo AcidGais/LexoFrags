@@ -537,7 +537,11 @@ async function handleStoreCheckout(event) {
   const totals = computeBagTotals();
   const customer_name = document.getElementById("co-name").value.trim();
   const phone = document.getElementById("co-phone").value.trim();
-  const address = document.getElementById("co-address").value.trim();
+  const addressLine = document.getElementById("co-address").value.trim();
+  const postcodeEl = document.getElementById("co-postcode");
+  const postcode = postcodeEl ? postcodeEl.value.trim() : "";
+  if (postcodeEl && !/^[0-9]{5}$/.test(postcode)) return showFb("Please enter your 5-digit postcode.", false);
+  const address = postcode ? `${addressLine}, ${postcode}` : addressLine;
   const userNotes = document.getElementById("co-notes").value.trim();
   const donationNote = totals.donation > 0 ? `[SULAM Donation: ${RM(totals.donation)}]` : "";
   const notes = [donationNote, userNotes].filter(Boolean).join(" ");

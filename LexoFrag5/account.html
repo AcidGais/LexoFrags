@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0001cf" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LexoFrag" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="images/logo.png" type="image/png" />
+  <link rel="apple-touch-icon" href="images/icon-192.png" />
+  <title>My account — LexoFrag</title>
+  <!-- Hide the page until the sign-in check passes (no flash of protected content) -->
+  <script>
+    document.documentElement.classList.add("auth-pending");
+    // If the page scripts never finish (blocked CDN, weak connection), show a way out instead of a blank screen.
+    setTimeout(function () {
+      if (!document.documentElement.classList.contains("auth-pending")) return;
+      document.documentElement.classList.remove("auth-pending");
+      var d = document.createElement("div");
+      d.id = "auth-timeout-overlay";
+      d.setAttribute("role", "alert");
+      d.style.cssText = "position:fixed;inset:0;z-index:100;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,Segoe UI,Roboto,sans-serif;text-align:center";
+      d.innerHTML = '<div><p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 6px">This is taking longer than expected</p>'
+        + '<p style="font-size:12px;color:#64748b;margin:0 0 16px">Check your connection, then try again.</p>'
+        + '<a href="" onclick="location.reload();return false" style="font-size:13px;font-weight:600;color:#047857">Try again</a>'
+        + '<span style="color:#cbd5e1"> &nbsp;|&nbsp; </span><a href="login.html" style="font-size:13px;color:#475569">Go to sign in</a></div>';
+      document.body.appendChild(d);
+    }, 15000);
+  </script>
+  <style>html.auth-pending body { visibility: hidden; }</style>
+  <noscript><style>html.auth-pending body { visibility: visible; }</style></noscript>
+  <!-- Tailwind CSS v4 Play CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" crossorigin="anonymous"></script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" />
+  <link rel="stylesheet" href="byredo-theme.css" />
+  <script defer src="js/supabase.min.js"></script>
+  <script defer src="js/supabase-api.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/auth-ui.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/account.js"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900" data-page="account">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="index.html" class="brand-wordmark cursor-pointer no-underline">LEXOFRAG</a>
+      <nav class="flex items-center gap-2">
+        <a href="shop.html" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">Shop</a>
+        <button type="button" onclick="handleLogout()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div>
+      <h1 class="text-xl font-semibold text-slate-900">Your account</h1>
+      <p id="account-email" class="text-xs text-slate-500 mt-1"></p>
+    </div>
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6" aria-labelledby="details-h">
+      <h2 id="details-h" class="text-sm font-semibold text-slate-800 mb-1">Your details</h2>
+      <p class="text-xs text-slate-500 mb-4">We use these to fill in your delivery details at checkout.</p>
+      <div id="details-notice" class="hidden"></div>
+      <form onsubmit="handleSaveDetails(event)" class="space-y-4" novalidate>
+        <div>
+          <label for="acc-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Full name</label>
+          <input id="acc-name" type="text" required maxlength="80" autocomplete="name" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15" />
+        </div>
+        <div>
+          <label for="acc-phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Phone / WhatsApp</label>
+          <input id="acc-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="012-345 6789" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15" />
+        </div>
+        <div>
+          <label for="acc-address" class="block text-xs font-semibold text-slate-700 mb-1.5">Delivery address</label>
+          <textarea id="acc-address" rows="3" maxlength="300" autocomplete="street-address" placeholder="Street, postcode, city" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"></textarea>
+        </div>
+        <button id="details-submit" type="submit" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm transition cursor-pointer">Save details</button>
+      </form>
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6" aria-labelledby="orders-h">
+      <h2 id="orders-h" class="text-sm font-semibold text-slate-800 mb-4">Your orders</h2>
+      <div id="orders-notice" class="hidden"></div>
+      <div id="orders-list" class="space-y-3"><p class="text-xs text-slate-500">Loading your orders…</p></div>
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6" aria-labelledby="pw-h">
+      <h2 id="pw-h" class="text-sm font-semibold text-slate-800 mb-1">Password</h2>
+      <p class="text-xs text-slate-500 mb-4">We'll email you a link to choose a new password.</p>
+      <div id="pw-notice" class="hidden"></div>
+      <button id="pw-submit" type="button" onclick="handlePasswordEmail()" class="py-2.5 px-5 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-60 border border-slate-300 text-slate-800 font-semibold text-sm transition cursor-pointer">Email me a reset link</button>
+    </section>
+  </main>
+
+</body>
+</html>

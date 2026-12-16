@@ -6,7 +6,7 @@
 
 const STOREFRONT_HEADER_HTML = `
   <header id="storefront-header" class="site-header sticky top-0 z-40 transition-colors duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-9 grid grid-cols-3 items-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-9 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <!-- Left: Minimal Hamburger Menu Trigger -->
       <div class="flex items-center justify-start">
         <button type="button" onclick="toggleStoreMenu(true)" aria-label="Open menu" class="header-action-btn inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.18em] text-slate-900 cursor-pointer py-2">
@@ -22,7 +22,8 @@ const STOREFRONT_HEADER_HTML = `
       </div>
 
       <!-- Right: Cart Drawer Trigger -->
-      <div class="flex items-center justify-end gap-4">
+      <div class="flex items-center justify-end gap-3 sm:gap-4">
+        <span id="header-account" class="flex items-center gap-3 sm:gap-4"></span>
         <button type="button" onclick="toggleBagDrawer(true)" class="header-action-btn text-[11px] uppercase tracking-[0.18em] text-slate-900 cursor-pointer py-2">
           Cart (<span id="bag-count">0</span>)
         </button>
@@ -42,7 +43,7 @@ const STOREFRONT_OVERLAYS_HTML = `
         <a href="index.html" class="hover:text-slate-900 cursor-pointer">Home</a>
         <a href="shop.html" class="hover:text-slate-900 cursor-pointer">Shop All</a>
         <a href="about.html" class="hover:text-slate-900 cursor-pointer">About</a>
-        <a href="login.html" class="hover:text-slate-900 cursor-pointer">Admin / Owner Login</a>
+        <a href="login.html" class="hover:text-slate-900 cursor-pointer">Sign in</a>
       </div>
     </div>
   </footer>
@@ -69,12 +70,7 @@ const STOREFRONT_OVERLAYS_HTML = `
         </nav>
       </div>
 
-      <div class="pt-5 border-t border-slate-200">
-        <span class="block text-[10px] uppercase tracking-[0.16em] text-slate-400 mb-2">Internal Operations</span>
-        <a href="login.html" class="w-full btn btn-ghost btn-sm block text-center">
-          Admin / Owner Workspace →
-        </a>
-      </div>
+      <div id="menu-account" class="pt-5 border-t border-slate-200"></div>
     </div>
   </div>
 
@@ -150,7 +146,8 @@ const STOREFRONT_OVERLAYS_HTML = `
           <span class="block text-[10px] uppercase tracking-[0.16em] text-slate-500">Delivery Details</span>
           <input id="co-name" type="text" required placeholder="Full Name" class="w-full px-3 py-2 border border-slate-300 text-xs" />
           <input id="co-phone" type="text" required placeholder="Phone / WhatsApp (e.g. 012-345 6789)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
-          <input id="co-address" type="text" required placeholder="Delivery Address & Postcode" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-address" type="text" required placeholder="Street address, area, city" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-postcode" type="text" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="Postcode (5 digits)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
           <input id="co-notes" type="text" placeholder="Delivery notes (optional)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
 
           <div id="checkout-feedback" role="status" aria-live="polite" class="hidden p-3 text-xs"></div>
@@ -175,6 +172,8 @@ const OPS_HEADER_HTML = `
         </a>
         <nav class="flex items-center gap-1 ml-2 sm:ml-4 pl-2 sm:pl-4 border-l border-slate-200">
           <a href="dashboard.html" data-ops-tab="dashboard" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Stock Audit</a>
+          <a id="ops-sales-tab" href="sales.html" data-ops-tab="sales" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Sales</a>
+          <a id="ops-staff-tab" href="staff.html" data-ops-tab="staff" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Staff</a>
           <a href="orders.html" data-ops-tab="orders" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
             Orders <span id="orders-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-600 text-white">0</span>
           </a>
@@ -217,6 +216,66 @@ const OPS_HEADER_HTML = `
     });
   }
 })();
+
+// -----------------------------------------------------------------------------
+// ACCOUNT CHROME — what the header and the menu show depends on who is signed in.
+//   signed out : Sign in / Create account
+//   customer   : Account, Sign out
+//   Admin      : Dashboard, Orders, Sign out
+//   Owner      : Dashboard, Orders, Staff, Sign out
+// (Display only. Access to every page and every record is enforced server-side.)
+// -----------------------------------------------------------------------------
+function renderAccountChrome() {
+  const slot = document.getElementById("header-account");
+  const menu = document.getElementById("menu-account");
+  const a = (typeof currentAccount !== "undefined") ? currentAccount : null;
+  const headerLink = "header-action-btn text-[11px] uppercase tracking-[0.18em] text-slate-900 cursor-pointer py-2 no-underline";
+  const menuLink = "text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer";
+  const label = (text) => `<span class="block text-[10px] uppercase tracking-[0.16em] text-slate-400 mb-3">${text}</span>`;
+  let head = "", body = "";
+
+  if (!a) {
+    head = `<a href="login.html" class="${headerLink}">Sign in</a>`;
+    body = `${label("Your account")}
+      <div class="flex flex-col gap-2">
+        <a href="login.html" class="w-full btn btn-primary btn-sm block text-center">Sign in</a>
+        <a href="signup.html" class="w-full btn btn-ghost btn-sm block text-center">Create account</a>
+      </div>`;
+  } else if (a.role === "Customer") {
+    head = `<a href="account.html" class="${headerLink}">Account</a>`;
+    body = `${label(esc(a.name || "Your account"))}
+      <nav class="flex flex-col gap-3">
+        <a href="account.html" class="${menuLink}">My account and orders</a>
+        <button type="button" onclick="handleLogout()" class="${menuLink} text-left">Sign out</button>
+      </nav>`;
+  } else {
+    head = `<a href="dashboard.html" class="${headerLink}">Dashboard</a>`;
+    body = `${label(esc(a.name || "Workspace") + " · " + esc(a.role))}
+      <nav class="flex flex-col gap-3">
+        <a href="dashboard.html" class="${menuLink}">Dashboard</a>
+        <a href="orders.html" class="${menuLink}">Orders</a>
+        ${a.role === "Owner" ? `<a href="staff.html" class="${menuLink}">Staff</a>` : ""}
+        <button type="button" onclick="handleLogout()" class="${menuLink} text-left">Sign out</button>
+      </nav>`;
+  }
+  if (slot) slot.innerHTML = head;
+  if (menu) menu.innerHTML = body;
+}
+window.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("storefront-shell")) {
+    renderAccountChrome();                                  // instant, from the cached account
+    if (typeof initAccountChrome === "function") initAccountChrome();   // then confirm with the server
+  }
+});
+
+// Ops header: the Staff tab is for Owners only (shown after the sign-in check passes).
+function syncOpsHeader() {
+  const owner = typeof isOwnerUser === "function" && isOwnerUser();
+  ["ops-staff-tab", "ops-sales-tab"].forEach((id) => {
+    const tab = document.getElementById(id);
+    if (tab) tab.classList.toggle("hidden", !owner);
+  });
+}
 
 function syncOldHeaderState() {
   const hdr = document.getElementById("storefront-header") || document.getElementById("store-header");

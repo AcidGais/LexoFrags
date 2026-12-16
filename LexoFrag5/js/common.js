@@ -14,11 +14,13 @@ const STORAGE_KEYS = {
   db: "lexofrag_db_v2",
   orders: "lexofrag_orders",
   audit: "lexofrag_audit",
-  bag: "lexofrag_bag"
+  bag: "lexofrag_bag",
+  account: "lexofrag_account"
 };
 
 function clearSharedDeviceStorage() {
   sessionStorage.removeItem(STORAGE_KEYS.user);
+  sessionStorage.removeItem(STORAGE_KEYS.account);
   localStorage.removeItem(STORAGE_KEYS.db);
   localStorage.removeItem(STORAGE_KEYS.orders);
   localStorage.removeItem(STORAGE_KEYS.audit);
@@ -27,14 +29,78 @@ function clearSharedDeviceStorage() {
     Object.keys(localStorage)
       .filter((k) => /^sb-.*-auth-token/i.test(k))
       .forEach((k) => localStorage.removeItem(k));
+    Object.keys(sessionStorage)
+      .filter((k) => /^sb-.*-auth-token/i.test(k))
+      .forEach((k) => sessionStorage.removeItem(k));
   } catch (e) {}
 }
 
 // -----------------------------------------------------------------------------
-// USERS & SESSION  (UI cache only — Ops pages always verify live session via API)
+// ACCOUNT & SESSION  (UI cache only — protected pages always verify the live session)
+//   currentAccount : whoever is signed in — role Owner | Admin | Customer
+//   currentUser    : the staff view of it (Owner/Admin only), as the Ops pages expect
+// Real access control lives in the database; nothing here grants any access.
 // -----------------------------------------------------------------------------
-let currentUser = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.user) || "null");
+const HOME_PAGE = "index.html";   // everyone (customers and staff) lands here after signing in
+
+function _readCachedAccount() {
+  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEYS.account) || "null"); } catch (e) { return null; }
+}
+const _staffOf = (a) => (a && (a.role === "Owner" || a.role === "Admin")) ? { email: a.email, name: a.name, role: a.role } : null;
+let currentAccount = _readCachedAccount();
+let currentUser = _staffOf(currentAccount);
 const isOwnerUser = () => !!currentUser && currentUser.role === "Owner";
+const isStaffUser = () => !!currentUser;
+const isCustomerUser = () => !!currentAccount && currentAccount.role === "Customer";
+
+function setAccount(account) {
+  currentAccount = account && account.role !== "Deactivated" ? account : null;
+  currentUser = _staffOf(currentAccount);
+  try {
+    if (currentAccount) sessionStorage.setItem(STORAGE_KEYS.account, JSON.stringify(currentAccount));
+    else sessionStorage.removeItem(STORAGE_KEYS.account);
+    if (currentUser) sessionStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
+    else sessionStorage.removeItem(STORAGE_KEYS.user);
+  } catch (e) {}
+}
+
+// 'signed-in' | 'signed-out' | 'offline'  (offline never signs anyone out)
+let authStatus = "signed-out";
+async function resolveAccount() {
+  try {
+    const { account } = await api("whoami");
+    setAccount(account);
+    authStatus = currentAccount ? "signed-in" : "signed-out";
+  } catch (e) {
+    if (e && e.code === "network") authStatus = "offline";
+    else { setAccount(null); authStatus = "signed-out"; }
+  }
+  return currentAccount;
+}
+
+const PROTECTED_PAGES = ["dashboard", "orders", "staff", "account", "sales"];
+const isProtectedPage = () => PROTECTED_PAGES.includes(document.body && document.body.dataset.page);
+
+// A session that ends somewhere else (other tab, expiry, revoked) sends protected pages to sign-in.
+let _signingOut = false;
+if (typeof sb !== "undefined" && sb) {
+  sb.auth.onAuthStateChange((event) => {
+    if (event !== "SIGNED_OUT" || _signingOut) return;
+    setAccount(null);
+    if (isProtectedPage()) window.location.replace("login.html?reason=expired");
+  });
+}
+
+async function handleLogout({ clearLocal = SHARED_DEVICE_MODE } = {}) {
+  // Release the camera if the Stock Audit page has it open.
+  if (typeof isScanning !== "undefined" && isScanning && typeof toggleCamera === "function") await toggleCamera();
+  _signingOut = true;
+  try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}   // this device only, not the user's other devices
+  if (clearLocal) clearSharedDeviceStorage();
+  setAccount(null);
+  if (isProtectedPage()) window.location.replace("login.html?reason=signedout");
+  else window.location.reload();
+}
 
 // -----------------------------------------------------------------------------
 // BACKEND LINK (Supabase is authoritative; no local database fallback).
@@ -60,6 +126,18 @@ async function syncFromServer() {
   data.products.forEach(p => { inventoryDB[p.sku] = p; });
   // Only the Stock Audit page has an activity log to draw.
   if (typeof renderAuditFeed === "function") renderAuditFeed(data.audit);
+}
+
+// Splits a free-text address into the street part and its 5-digit Malaysian postcode (last one found).
+function splitPostcode(address) {
+  const s = String(address || "");
+  const re = /(^|[^0-9])([0-9]{5})(?![0-9])/g;
+  let m, last = null;
+  while ((m = re.exec(s))) last = { index: m.index + m[1].length, code: m[2] };
+  if (!last) return { street: s.trim(), postcode: "" };
+  const before = s.slice(0, last.index).replace(/[\s,;-]+$/, "");
+  const after = s.slice(last.index + 5).replace(/^[\s,;-]+/, "");
+  return { street: [before, after].filter(Boolean).join(" ").trim(), postcode: last.code };
 }
 
 const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -164,35 +242,43 @@ function clearOfflineAudit() {
 // -----------------------------------------------------------------------------
 // PAGE BOOTSTRAP
 //   withSession=false : storefront pages (catalogue only)
-//   withSession=true  : login / Ops pages (verifies live Supabase Auth session)
+//   withSession=true  : protected pages (verifies the live Supabase Auth session)
+// A dropped connection reports authStatus "offline"; it never signs anyone out.
 // -----------------------------------------------------------------------------
 async function initData({ withSession = false } = {}) {
-  await ensureBackendChecked();
-  if (!apiOnline) {
-    if (withSession) {
-      currentUser = null;
-      sessionStorage.removeItem(STORAGE_KEYS.user);
+  if (withSession) {
+    // Ops pages load their own data after sign-in, so skip the public catalogue
+    // and check the backend and the session at the same time.
+    const [, account] = await Promise.all([ensureBackendChecked(), resolveAccount()]);
+    if (!apiOnline && authStatus !== "offline") authStatus = "offline";
+    if (authStatus === "offline") return;
+    if (account && account.role !== "Customer") {
+      try { await syncFromServer(); }
+      catch (e) { console.error("Unable to load inventory:", e); authStatus = e && e.code === "network" ? "offline" : authStatus; }
     }
     return;
   }
+  await ensureBackendChecked();
+  if (!apiOnline) return;
   try {
     const pub = await api("public_catalog");
     inventoryDB = {};
     pub.products.forEach(p => { inventoryDB[p.sku] = p; });
   } catch (e) {
     console.error("Unable to load the live Supabase catalogue:", e);
-    if (withSession) currentUser = null;
   }
-  if (!withSession) return;
-  try {
-    currentUser = (await api("me")).user;
-    if (currentUser) await syncFromServer();
-  } catch (e) {
-    console.error("Unable to verify the Supabase session:", e);
-    currentUser = null;
-  }
-  if (currentUser) sessionStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
-  else sessionStorage.removeItem(STORAGE_KEYS.user);
+}
+
+// Storefront header: paint from the cached account at once, then confirm with the server.
+let accountReady = Promise.resolve();   // settles once the storefront knows who is signed in
+function initAccountChrome() {
+  if (typeof sb === "undefined" || !sb) return accountReady;
+  if (currentAccount && typeof renderAccountChrome === "function") renderAccountChrome();
+  accountReady = (async () => {
+    await resolveAccount();
+    if (typeof renderAccountChrome === "function") renderAccountChrome();
+  })();
+  return accountReady;
 }
 
 // -----------------------------------------------------------------------------

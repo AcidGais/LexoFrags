@@ -2,5 +2,31 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self)
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://ladojhramnsocgcerksv.supabase.co wss://ladojhramnsocgcerksv.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+# Account pages: never keep a copy in the browser cache (also stops the Back button showing a signed-out dashboard).
+/login.html
+  Cache-Control: no-store
+/signup.html
+  Cache-Control: no-store
+/forgot-password.html
+  Cache-Control: no-store
+/account.html
+  Cache-Control: no-store
+/dashboard.html
+  Cache-Control: no-store
+/orders.html
+  Cache-Control: no-store
+/staff.html
+  Cache-Control: no-store
+
+# The reset / invite page has a one-time token in its URL: never leak it through the Referer header.
+/reset-password.html
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
+# To turn on Cloudflare Turnstile (see README), add to the Content-Security-Policy above:
+#   script-src  += https://challenges.cloudflare.com
+#   frame-src   https://challenges.cloudflare.com
+#   connect-src += https://challenges.cloudflare.com
