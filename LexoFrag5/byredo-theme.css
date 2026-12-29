@@ -1194,3 +1194,9 @@ a.tab-btn { display: inline-block; text-decoration: none; }
 .home-row .sold-out-tag { position:absolute; top:.5rem; left:.5rem; background:#fff; color:#000; font-size:.6875rem; padding:.25rem .5rem; }
 @media (min-width:640px) { .home-row { grid-auto-columns:38%; } }
 @media (min-width:1024px) { .home-row { grid-auto-flow:row; grid-template-columns:repeat(5,minmax(0,1fr)); overflow:visible; } }
+
+.jt-copied, .jt-copied:hover {
+  background-color: #15803d !important;
+  border-color: #15803d !important;
+  color: #fff !important;
+}

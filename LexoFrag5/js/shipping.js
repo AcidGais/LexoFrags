@@ -11,8 +11,7 @@ const SHIP_ITEM_NAME = "Car Air Freshener";           // what you declare as the
 // weigh a packed bottle of each size and put the real numbers here.
 const SHIP_WEIGHT_KG = { 10: 0.10, 50: 0.25 };
 const SHIP_WEIGHT_DEFAULT_KG = 0.25;                  // used for any size not listed above
-const SHIP_MIN_WEIGHT_KG = 0.01;                      // J&T's smallest weight
-const SHIP_MAX_BATCH = 10;                            // J&T's batch form takes 10 receivers at a time
+const SHIP_MIN_WEIGHT_KG = 0.01;                      // J&T's smallest weight                        // J&T's batch form takes 10 receivers at a time
 
 // ---- Order facts --------------------------------------------------------------
 const orderPostcode = (o) => splitPostcode(o.address).postcode;

@@ -134,15 +134,6 @@ function renderOrders() {
   document.getElementById("stat-orders").textContent = active.length;
   document.getElementById("stat-sales").textContent = "RM " + sales.toFixed(2);
 
-  updateBatchButton();
-  const counts = { All: ordersDB.length };
-  ORDER_STATUSES.forEach(s => counts[s] = ordersDB.filter(o => o.status === s).length);
-  document.getElementById("order-filters").innerHTML = ["All", ...ORDER_STATUSES].map(s => {
-    const on = orderFilter === s;
-    return `<button type="button" onclick="orderFilter='${s}';renderOrders();"
-      class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${on ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}">${s} (${counts[s]})</button>`;
-  }).join("");
-
   const list = orderFilter === "All" ? ordersDB : ordersDB.filter(o => o.status === orderFilter);
   const ul = document.getElementById("orders-list");
   if (!list.length) {
@@ -215,7 +206,7 @@ function shippingBlock(o) {
   const dim = noPostcode ? " opacity-50 cursor-not-allowed" : "";
   html += `<div class="p-3 rounded-lg border border-indigo-100 bg-white space-y-2.5">
     <div class="flex flex-wrap items-center gap-1.5">
-      <button type="button" onclick="copyJt(${o.id})"${off} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-white cursor-pointer${dim}">Copy for ${SHIP_CARRIER}</button>
+      <button type="button" onclick="copyJt(${o.id}, this)"${off} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-white cursor-pointer${dim}${copiedJt.has(o.id) ? " jt-copied" : ""}">${copiedJt.has(o.id) ? "Copied ✓" : "Copy for " + SHIP_CARRIER}</button>      
       <span class="text-[11px] text-slate-400">or copy one field:</span>
       ${["name", "phone", "address", "postcode", "value", "weight"].map((f) =>
         `<button type="button" onclick="copyField(${o.id}, '${f}')"${off} class="${cpBtn}${dim}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}
@@ -237,9 +228,17 @@ async function copyAndTell(text, what) {
   showOrderFeedback(ok ? `Copied ${what}.` : "Couldn't copy automatically. Select the text and copy it by hand.", ok);
 }
 
-function copyJt(id) {
+const copiedJt = new Set();
+
+async function copyJt(id, btn) {
   const o = findOrder(id);
-  if (o) copyAndTell(jtSmartLine(o), `${SHIP_CARRIER} details for ${o.order_no}`);
+  if (!o) return;
+  const ok = await copyText(jtSmartLine(o));
+  showOrderFeedback(ok ? `Copied ${SHIP_CARRIER} details for ${o.order_no}.` : "Couldn't copy automatically. Select the text and copy it by hand.", ok);
+  if (!ok) return;
+  copiedJt.add(id);
+  btn.classList.add("jt-copied");
+  btn.textContent = "Copied ✓";
 }
 
 function copyField(id, field) {
@@ -259,31 +258,6 @@ function copyField(id, field) {
 function copyTracking(id) {
   const o = findOrder(id);
   if (o && o.tracking_no) copyAndTell(o.tracking_no, "the tracking number");
-}
-
-// Packed orders ready to book, oldest first. Orders still missing a postcode are left out.
-function packedForBatch() {
-  const packed = ordersDB.filter((o) => o.status === "Packed").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  return { ready: packed.filter((o) => !needsPostcode(o)), blocked: packed.filter(needsPostcode) };
-}
-
-function updateBatchButton() {
-  const btn = document.getElementById("jt-batch-btn");
-  if (!btn) return;
-  const { ready } = packedForBatch();
-  btn.textContent = ready.length ? `Copy ${SHIP_CARRIER} batch (${Math.min(ready.length, SHIP_MAX_BATCH)})` : `Copy ${SHIP_CARRIER} batch`;
-  btn.disabled = !ready.length;
-  btn.classList.toggle("opacity-50", !ready.length);
-}
-
-function copyJtBatch() {
-  const { ready, blocked } = packedForBatch();
-  if (!ready.length) return showOrderFeedback("No Packed orders are ready to book yet.", false);
-  const take = ready.slice(0, SHIP_MAX_BATCH);
-  let msg = `Copied ${take.length} ${SHIP_CARRIER} receiver${take.length > 1 ? "s" : ""}, one per line`;
-  if (ready.length > take.length) msg += `; ${ready.length - take.length} more are left for the next batch (${SHIP_CARRIER} takes ${SHIP_MAX_BATCH} at a time)`;
-  if (blocked.length) msg += `; ${blocked.length} skipped because the postcode is missing`;
-  copyAndTell(take.map(jtSmartLine).join("\n"), msg.replace(/^Copied /, ""));
 }
 
 async function shipOrder(id) {
