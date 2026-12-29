@@ -543,7 +543,7 @@ async function handleStoreCheckout(event) {
   const email = val("co-email");
   const line1 = val("co-line1"), line2 = val("co-line2");
   const postcode = val("co-postcode"), city = val("co-city"), state = val("co-state");
-  if (!isValidEmail(email)) return showFb("Please enter a valid email address.", false);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showFb("Please enter a valid email address.", false);
   if (!line1 || !city || !state) return showFb("Please complete your address, city and state.", false);
   if (!/^[0-9]{5}$/.test(postcode)) return showFb("Please enter your 5-digit postcode.", false);
   const address = [line1, line2, `${postcode} ${city}`, state, val("co-country")].filter(Boolean).join(", ");
