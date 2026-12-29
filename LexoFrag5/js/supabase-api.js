@@ -240,7 +240,7 @@ async function api(action, p = {}) {
       })) };
     case "public_order":   // price is ignored server-side; the database uses its own sale_price
       return { order_no: _ok(await sb.rpc("place_public_order", {
-        p_customer_name: p.customer_name, p_phone: p.phone, p_address: p.address,
+        p_customer_name: p.customer_name, p_phone: p.phone, p_address: p.address, p_email: p.email,
         p_notes: p.notes, p_donation: p.donation || 0, p_items: p.items.map(i => ({ sku: i.sku, qty: i.qty }))
       })) };
     case "order_status": _ok(await sb.rpc("set_order_status", { p_id: p.id, p_status: p.status })); return {};

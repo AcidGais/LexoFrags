@@ -508,6 +508,8 @@ function renderBagDrawer() {
   document.getElementById("bag-subtotal").textContent = RM(totals.subtotal);
   document.getElementById("bag-donation").textContent = RM(totals.donation);
   document.getElementById("bag-grand-total").textContent = RM(totals.grandTotal);
+  const orderBtn = document.querySelector('#store-checkout-form button[type="submit"]');
+  if (orderBtn) orderBtn.disabled = shoppingBag.length === 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -537,11 +539,14 @@ async function handleStoreCheckout(event) {
   const totals = computeBagTotals();
   const customer_name = document.getElementById("co-name").value.trim();
   const phone = document.getElementById("co-phone").value.trim();
-  const addressLine = document.getElementById("co-address").value.trim();
-  const postcodeEl = document.getElementById("co-postcode");
-  const postcode = postcodeEl ? postcodeEl.value.trim() : "";
-  if (postcodeEl && !/^[0-9]{5}$/.test(postcode)) return showFb("Please enter your 5-digit postcode.", false);
-  const address = postcode ? `${addressLine}, ${postcode}` : addressLine;
+    const val = (id) => document.getElementById(id).value.trim();
+  const email = val("co-email");
+  const line1 = val("co-line1"), line2 = val("co-line2");
+  const postcode = val("co-postcode"), city = val("co-city"), state = val("co-state");
+  if (!isValidEmail(email)) return showFb("Please enter a valid email address.", false);
+  if (!line1 || !city || !state) return showFb("Please complete your address, city and state.", false);
+  if (!/^[0-9]{5}$/.test(postcode)) return showFb("Please enter your 5-digit postcode.", false);
+  const address = [line1, line2, `${postcode} ${city}`, state, val("co-country")].filter(Boolean).join(", ");
   const userNotes = document.getElementById("co-notes").value.trim();
   const donationNote = totals.donation > 0 ? `[SULAM Donation: ${RM(totals.donation)}]` : "";
   const notes = [donationNote, userNotes].filter(Boolean).join(" ");
@@ -552,7 +557,7 @@ async function handleStoreCheckout(event) {
   });
 
   try {
-    const res = await api("public_order", { customer_name, phone, address, notes, donation: totals.donation, items: orderItems });
+    const res = await api("public_order", { customer_name, phone, email, address, notes, donation: totals.donation, items: orderItems });
     try {
       const pub = await api("public_catalog");
       inventoryDB = {};

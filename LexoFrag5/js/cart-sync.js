@@ -60,7 +60,8 @@
     set("co-name", currentAccount.name);
     set("co-phone", currentAccount.phone);
     const parts = splitPostcode(currentAccount.address);
-    set("co-address", parts.street);
+    set("co-email", currentAccount.email);
+    const parts0 = splitPostcode(currentAccount.address); set("co-line1", parts0.street.slice(0, 100));
     set("co-postcode", parts.postcode);
   }
 

@@ -143,12 +143,24 @@ const STOREFRONT_OVERLAYS_HTML = `
 
         <!-- Customer Checkout Form -->
         <form id="store-checkout-form" onsubmit="handleStoreCheckout(event)" class="mt-5 pt-5 border-t border-slate-200 space-y-3">
-          <span class="block text-[10px] uppercase tracking-[0.16em] text-slate-500">Delivery Details</span>
-          <input id="co-name" type="text" required placeholder="Full Name" class="w-full px-3 py-2 border border-slate-300 text-xs" />
-          <input id="co-phone" type="text" required placeholder="Phone / WhatsApp (e.g. 012-345 6789)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
-          <input id="co-address" type="text" required placeholder="Street address, area, city" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-name" type="text" required maxlength="100" autocomplete="name" placeholder="Full Name" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-phone" type="text" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="Phone / WhatsApp (e.g. 012-345 6789)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-email" type="email" required maxlength="254" autocomplete="email" placeholder="Email Address" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-line1" type="text" required maxlength="100" autocomplete="address-line1" placeholder="Address Line 1" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-line2" type="text" maxlength="80" autocomplete="address-line2" placeholder="Address Line 2 (optional)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
           <input id="co-postcode" type="text" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="Postcode (5 digits)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
-          <input id="co-notes" type="text" placeholder="Delivery notes (optional)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <input id="co-city" type="text" required maxlength="50" autocomplete="address-level2" placeholder="City / Town" class="w-full px-3 py-2 border border-slate-300 text-xs" />
+          <select id="co-state" required autocomplete="address-level1" aria-label="State" class="w-full py-2 border-b border-slate-300 bg-transparent text-xs">
+            <option value="">Select state</option>
+            <option>Johor</option><option>Kedah</option><option>Kelantan</option><option>Melaka</option>
+            <option>Negeri Sembilan</option><option>Pahang</option><option>Perak</option><option>Perlis</option>
+            <option>Pulau Pinang</option><option>Sabah</option><option>Sarawak</option><option>Selangor</option>
+            <option>Terengganu</option><option>Kuala Lumpur</option><option>Labuan</option><option>Putrajaya</option>
+          </select>
+          <select id="co-country" autocomplete="country-name" aria-label="Country" class="w-full py-2 border-b border-slate-300 bg-transparent text-xs">
+            <option>Malaysia</option>
+          </select>
+          <input id="co-notes" type="text" maxlength="400" placeholder="Delivery notes (optional)" class="w-full px-3 py-2 border border-slate-300 text-xs" />
 
           <div id="checkout-feedback" role="status" aria-live="polite" class="hidden p-3 text-xs"></div>
 

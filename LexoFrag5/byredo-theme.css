@@ -110,6 +110,11 @@ input[type="number"] {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+input::-ms-reveal,
+input::-ms-clear { display: none; }
+input:has(+ [data-toggle-password]) { padding-right: 4.5rem; }
+#store-checkout-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+
 input:focus {
   outline: none;
   border-color: var(--ink);

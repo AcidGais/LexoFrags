@@ -154,8 +154,7 @@ function renderOrders() {
     const showNext = next && next !== "Shipped";   // Packed -> Shipped goes through the tracking-number box below
     const canCancel = isOwnerUser() && !["Delivered", "Cancelled"].includes(o.status);
     const itemsHtml = o.items.map(i => `${i.qty}× ${esc(i.name)}`).join(", ");
-    const contact = [o.phone, o.address].filter(Boolean).map(esc).join(" • ");
-    return `<li class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+    const contact = [o.phone, o.email, o.address].filter(Boolean).map(esc).join(" • ");    return `<li class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span class="font-mono font-bold text-xs text-slate-900">${esc(o.order_no)}</span>
