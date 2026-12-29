@@ -428,7 +428,7 @@ function refreshInventoryUI() {
     return `
       <tr data-sku="${esc(item.sku)}" onclick="lookupBarcode(this.dataset.sku); focusProductCard();" class="hover:bg-slate-50 cursor-pointer transition">
         <td class="py-2.5 pr-2 font-mono font-semibold text-slate-900">${esc(item.sku)}</td>
-        <td class="py-2.5 px-2 text-slate-700">${esc(item.name)}</td>
+        <td class="py-2.5 px-2 text-slate-700">${esc(item.name)}${typeof batchFlag === "function" ? batchFlag(item.sku) : ""}</td>       
         <td class="py-2.5 px-2 text-slate-500">${esc(item.rack)}</td>
         <td class="py-2.5 pl-2 text-right">
           <span class="inline-block px-2 py-0.5 rounded-md font-bold border ${badgeClass}">

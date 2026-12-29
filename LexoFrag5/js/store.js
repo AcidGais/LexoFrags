@@ -64,6 +64,26 @@ function applyCarouselTranslate(track, slides, index, extraPx = 0) {
   track.style.transform = `translate3d(${baseOffset + extraPx}px, 0, 0)`;
 }
 
+let agingOffers = {};
+function lineTotalFor(sku, qty) {
+  const sale = Number(inventoryDB[sku].sale_price);
+  const offer = agingOffers[sku];
+  const aged = offer ? Math.min(qty, offer.qty) : 0;
+  return aged * (offer ? Number(offer.price) : 0) + (qty - aged) * sale;
+}
+function agedLabel(sku) {
+  const o = agingOffers[sku];
+  return o ? `<span class="block text-[11px] font-semibold text-red-700 mt-1">Aged stock clearance: ${RM(o.price)} (${o.qty} only)</span>` : "";
+}
+async function loadAgingOffers() {
+  const { data, error } = await sb.rpc("aging_offers");
+  if (error) return;
+  agingOffers = data;
+  renderStoreCatalog();
+  renderBagDrawer();
+}
+window.addEventListener("DOMContentLoaded", loadAgingOffers);
+
 function renderStorefront() {
   renderStoreCatalog();
   updateBagBadge();
@@ -312,6 +332,7 @@ function productCardHTML(p) {
             <span class="text-xs font-semibold text-blue-700">${RM(p.sale_price)}</span>
             <span class="text-[11px] text-slate-400 line-through">${RM(p.regular_price)}</span>
           </div>
+          ${agedLabel(p.sku)}
         </div>
         <button
           type="button"
@@ -362,7 +383,9 @@ function openProductDetail(sku) {
   document.getElementById("pdm-sale").textContent = RM(p.sale_price);
   document.getElementById("pdm-regular").textContent = RM(p.regular_price);
   document.getElementById("pdm-notes").textContent = SCENT_NOTES[p.sku] || "Heat-stabilized automotive fragrance.";
-
+  const offer = agingOffers[p.sku];
+  if (offer) document.getElementById("pdm-notes").textContent += ` Aged stock clearance: ${RM(offer.price)} for ${offer.qty} unit(s).`;
+  
   const stockEl = document.getElementById("pdm-stock");
   const addBtn = document.getElementById("pdm-add-btn");
   if (p.stock > 0) {
@@ -486,13 +509,14 @@ function renderBagDrawer() {
     list.innerHTML = shoppingBag.map(item => {
       const p = inventoryDB[item.sku];
       if (!p) return "";
-      const lineTotal = Number(p.sale_price) * item.qty;
+      const lineTotal = lineTotalFor(item.sku, item.qty);
       return `
         <li class="py-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <span class="block text-xs font-medium text-slate-900 truncate">${esc(p.name)}</span>
             <span class="block text-[11px] text-slate-500">${RM(p.sale_price)} each</span>
-          </div>
+            ${agedLabel(item.sku)}
+          </div>s
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" data-sku="${esc(item.sku)}" onclick="updateBagQty(this.dataset.sku, -1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">−</button>
             <span class="text-xs font-semibold w-4 text-center">${item.qty}</span>
