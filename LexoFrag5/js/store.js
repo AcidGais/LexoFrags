@@ -516,7 +516,7 @@ function renderBagDrawer() {
             <span class="block text-xs font-medium text-slate-900 truncate">${esc(p.name)}</span>
             <span class="block text-[11px] text-slate-500">${RM(p.sale_price)} each</span>
             ${agedLabel(item.sku)}
-          </div>s
+          </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" data-sku="${esc(item.sku)}" onclick="updateBagQty(this.dataset.sku, -1)" class="w-6 h-6 border border-slate-300 text-xs font-bold cursor-pointer">−</button>
             <span class="text-xs font-semibold w-4 text-center">${item.qty}</span>
