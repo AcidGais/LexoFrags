@@ -111,6 +111,12 @@ async function handlePlaceOrder(event) {
   renderOrderLines();
 }
 
+async function markPaid(id) {
+  try { await api("mark_paid", { id }); await loadOrders(); }
+  catch (e) { return showOrderFeedback(e.message, false); }
+  showOrderFeedback("Order marked as paid.");
+}
+
 async function advanceOrder(id, nextStatus) {
   if (!apiOnline) return showOrderFeedback("Supabase is unavailable. The order was not changed.", false);
   try {
@@ -161,6 +167,8 @@ function renderOrders() {
       </div>
       <div class="text-xs text-slate-700">${itemsHtml}</div>
       ${o.notes ? `<div class="text-[11px] text-slate-500 italic">Note: ${esc(o.notes)}</div>` : ""}
+      ${o.paid_at ? `<div class="text-[11px] font-semibold text-emerald-700">Paid ✓</div>`
+        : (isOwnerUser() && o.status !== "Cancelled" ? `<button type="button" onclick="markPaid(${o.id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-emerald-300 text-emerald-700 cursor-pointer">Mark Paid</button>` : "")}
       ${shippingBlock(o)}
       ${(showNext || canCancel) ? `<div class="flex flex-wrap gap-2 pt-1">
         ${showNext ? `<button type="button" onclick="advanceOrder(${o.id}, '${next}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Mark ${next}</button>` : ""}

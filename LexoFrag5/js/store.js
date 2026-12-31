@@ -539,6 +539,23 @@ function renderBagDrawer() {
 // -----------------------------------------------------------------------------
 // PUBLIC STOREFRONT CHECKOUT (Supabase is the only order database)
 // -----------------------------------------------------------------------------
+// Bot check on checkout. Paste your Turnstile *site key*; "" disables it.
+const CHECKOUT_SITE_KEY = "";
+let checkoutToken = "", checkoutWidget = null;
+function loadCheckoutCaptcha() {
+  if (!CHECKOUT_SITE_KEY || !document.getElementById("checkout-captcha")) return;
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  s.onload = () => {
+    checkoutWidget = window.turnstile.render("#checkout-captcha", {
+      sitekey: CHECKOUT_SITE_KEY,
+      callback: (t) => { checkoutToken = t; },
+      "expired-callback": () => { checkoutToken = ""; }
+    });
+  };
+  document.head.appendChild(s);
+}
+
 async function handleStoreCheckout(event) {
   event.preventDefault();
   const fb = document.getElementById("checkout-feedback");
@@ -580,16 +597,21 @@ async function handleStoreCheckout(event) {
     return { sku: item.sku, name: p.name, qty: item.qty, price: Number(p.sale_price), unit_price: Number(p.sale_price) };
   });
 
+  if (CHECKOUT_SITE_KEY && !checkoutToken) return showFb("Please complete the security check first.", false);
+
   try {
-    const res = await api("public_order", { customer_name, phone, email, address, notes, donation: totals.donation, items: orderItems });
+    const res = await api("public_order", { captchaToken: checkoutToken, customer_name, phone, email, address, notes, donation: totals.donation, items: orderItems });
     try {
       const pub = await api("public_catalog");
       inventoryDB = {};
       pub.products.forEach(p => { inventoryDB[p.sku] = p; });
     } catch (e) { console.error("Order saved, but catalogue refresh failed:", e); }
-    showFb(`Thank you, ${customer_name}. Order ${res.order_no} confirmed (${RM(totals.grandTotal)}).`, true);
+    showFb(`Thank you, ${customer_name}. Order ${res.order_no} received (${RM(totals.grandTotal)}). A summary will be emailed to you.`, true);
   } catch (e) {
     return showFb(e.message || "Unable to submit your order. Please try again.", false);
+  } finally {
+    // tokens are single-use
+    if (checkoutWidget !== null) { checkoutToken = ""; window.turnstile.reset(checkoutWidget); }
   }
 
   persistDB();
@@ -605,6 +627,7 @@ async function handleStoreCheckout(event) {
 // -----------------------------------------------------------------------------
 window.addEventListener("DOMContentLoaded", async () => {
   // Interactive parts first, so the page responds before the network call returns.
+  loadCheckoutCaptcha();
   updateBagBadge();
   updateHeaderScrollState();
   initHeroCarousel();

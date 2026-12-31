@@ -164,6 +164,8 @@ const STOREFRONT_OVERLAYS_HTML = `
 
           <div id="checkout-feedback" role="status" aria-live="polite" class="hidden p-3 text-xs"></div>
 
+          <div id="checkout-captcha"></div>
+
           <button type="submit" class="btn btn-primary w-full">Place Order</button>
         </form>
       </div>

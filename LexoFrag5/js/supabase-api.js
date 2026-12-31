@@ -238,11 +238,19 @@ async function api(action, p = {}) {
         p_customer_name: p.customer_name, p_phone: p.phone, p_address: p.address,
         p_channel: p.channel, p_notes: p.notes, p_items: p.items
       })) };
-    case "public_order":   // price is ignored server-side; the database uses its own sale_price
-      return { order_no: _ok(await sb.rpc("place_public_order", {
+    case "mark_paid": _ok(await sb.rpc("mark_order_paid", { p_id: p.id })); return {};
+    case "public_order": { // price is ignored server-side; the database uses its own sale_price
+      let order = sb.rpc("place_public_order", {
         p_customer_name: p.customer_name, p_phone: p.phone, p_address: p.address, p_email: p.email,
         p_notes: p.notes, p_donation: p.donation || 0, p_items: p.items.map(i => ({ sku: i.sku, qty: i.qty }))
-      })) };
+      });
+      if (p.captchaToken) {
+        const { data, error } = await sb.functions.invoke("checkout-ticket", { body: { token: p.captchaToken } });
+        if (error || !data.ticket) throw new ApiError("Security check failed. Please try again.", "captcha");
+        order = order.setHeader("x-checkout-ticket", data.ticket);
+      }
+      return { order_no: _ok(await order) };
+    }
     case "order_status": _ok(await sb.rpc("set_order_status", { p_id: p.id, p_status: p.status })); return {};
 
     // ---- shipping + sales (Orders page / Sales page) ----------------------------------
