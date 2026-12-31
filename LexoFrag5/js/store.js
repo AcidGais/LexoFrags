@@ -460,7 +460,7 @@ function setSulamOption(opt) {
 function computeBagTotals() {
   const subtotal = shoppingBag.reduce((sum, item) => {
     const p = inventoryDB[item.sku];
-    return sum + (p ? Number(p.sale_price) * item.qty : 0);
+    return sum + (p ? lineTotalFor(item.sku, item.qty) : 0);
   }, 0);
 
   let donation = 0;
@@ -540,7 +540,7 @@ function renderBagDrawer() {
 // PUBLIC STOREFRONT CHECKOUT (Supabase is the only order database)
 // -----------------------------------------------------------------------------
 // Bot check on checkout. Paste your Turnstile *site key*; "" disables it.
-const CHECKOUT_SITE_KEY = "";
+const CHECKOUT_SITE_KEY = "0x4AAAAAAHLBug4s7aJxI5cm";
 let checkoutToken = "", checkoutWidget = null;
 function loadCheckoutCaptcha() {
   if (!CHECKOUT_SITE_KEY || !document.getElementById("checkout-captcha")) return;
