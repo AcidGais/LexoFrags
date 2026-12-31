@@ -130,6 +130,12 @@ async function advanceOrder(id, nextStatus) {
   showOrderFeedback(`Order updated to ${nextStatus}.`);
 }
 
+function setOrderFilter(tab) {
+  orderFilter = tab;
+  renderOrders();
+  document.querySelector(`#order-filters [data-tab="${tab}"]`)?.focus();
+}
+
 function renderOrders() {
   updateOrdersBadge();
 
@@ -140,7 +146,12 @@ function renderOrders() {
   document.getElementById("stat-orders").textContent = active.length;
   document.getElementById("stat-sales").textContent = "RM " + sales.toFixed(2);
 
-  const list = orderFilter === "All" ? ordersDB : ordersDB.filter(o => o.status === orderFilter);
+  const inTab = (o, tab) => !ORDER_TABS[tab] || ORDER_TABS[tab].includes(o.status);
+  document.getElementById("order-filters").innerHTML = Object.keys(ORDER_TABS).map(t =>
+    `<button type="button" data-tab="${t}" onclick="setOrderFilter(this.dataset.tab)" aria-pressed="${t === orderFilter}" class="btn btn-sm ${t === orderFilter ? "btn-primary" : "btn-ghost"}">${t} (${ordersDB.filter(o => inTab(o, t)).length})</button>`).join("");
+  const query = document.getElementById("order-search").value.trim().toLowerCase();
+  const list = ordersDB.filter(o => inTab(o, orderFilter) &&
+    [o.order_no, o.customer_name, o.phone, ...o.items.map(i => i.name)].join(" ").toLowerCase().includes(query));
   const ul = document.getElementById("orders-list");
   if (!list.length) {
     ul.innerHTML = '<li class="py-8 text-center text-xs text-slate-400">No orders in this view.</li>';

@@ -3,6 +3,7 @@
    Camera barcode scanner, stock adjuster, rack table, Add SKU modal, audit log.
    ============================================================================= */
 
+let loadedStock = null;   // stock shown when the product was loaded
 let selectedSKU = "";   // starts empty; the first live product is selected on load (the old default SKU no longer exists)
 let html5QrCode = null;
 let isScanning = false;
@@ -324,6 +325,7 @@ async function lookupBarcode(rawCode, { fromCamera = false } = {}) {
   notFoundCard.classList.add("hidden");
   productCard.classList.remove("opacity-50");
   selectedSKU = code;
+  loadedStock = item.stock;
 
   document.getElementById("sku-badge").textContent = item.sku;
   document.getElementById("product-name").textContent = item.name;
@@ -370,7 +372,7 @@ async function saveStockUpdate() {
     return;
   }
 
-  const oldVal = item.stock;
+  const oldVal = loadedStock;
   const diff = parsed - oldVal;
   if (!apiOnline) {
     feedback.textContent = "Supabase is unavailable. Stock was not changed.";
@@ -380,9 +382,13 @@ async function saveStockUpdate() {
   }
 
   try {
-    await api("save", { sku: selectedSKU, new_stock: parsed });
+    await api("save", { sku: selectedSKU, new_stock: parsed, expected: oldVal });
+    loadedStock = parsed;
     await syncFromServer();
   } catch (e) {
+    if (e.message.includes("Stock changed")) {   // reload the latest figure before showing why
+      try { await syncFromServer(); await lookupBarcode(selectedSKU); } catch (_) {}
+    }
     feedback.textContent = "Error: " + e.message;
     feedback.className = "mt-3 p-3 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-700";
     feedback.classList.remove("hidden");
@@ -427,7 +433,9 @@ function refreshInventoryUI() {
       : "bg-emerald-50 text-emerald-700 border-emerald-200";
     return `
       <tr data-sku="${esc(item.sku)}" onclick="lookupBarcode(this.dataset.sku); focusProductCard();" class="hover:bg-slate-50 cursor-pointer transition">
-        <td class="py-2.5 pr-2 font-mono font-semibold text-slate-900">${esc(item.sku)}</td>
+        <td class="py-2.5 pr-2 font-mono font-semibold text-slate-900 whitespace-nowrap">
+          <button type="button" onclick="toggleSku(event, this)" aria-expanded="${openSkus.has(item.sku)}" aria-label="Show batches for ${esc(item.sku)}" class="w-7 h-7 mr-1 rounded-md hover:bg-slate-200 cursor-pointer">${openSkus.has(item.sku) ? "▾" : "▸"}</button>${esc(item.sku)}
+        </td>
         <td class="py-2.5 px-2 text-slate-700">${esc(item.name)}${typeof batchFlag === "function" ? batchFlag(item.sku) : ""}</td>       
         <td class="py-2.5 px-2 text-slate-500">${esc(item.rack)}</td>
         <td class="py-2.5 pl-2 text-right">
@@ -436,6 +444,7 @@ function refreshInventoryUI() {
           </span>
         </td>
       </tr>
+      ${batchDetailRow(item.sku)}
     `;
   }).join("");
 }

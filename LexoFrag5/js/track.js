@@ -1,7 +1,7 @@
 /* My orders: signed-in orders + orders placed on this device. Nothing to type. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const TABS = { All: null, "To ship": ["New", "Packed"], "To receive": ["Shipped"], Completed: ["Delivered"], Cancelled: ["Cancelled"] };
+  const TABS = ORDER_TABS;
   const LABEL = { New: "Preparing", Packed: "Packed", Shipped: "In transit", Delivered: "Delivered", Cancelled: "Cancelled" };
   // status -> [steps completed, step in progress]
   const PROGRESS = { New: [0, -1], Packed: [1, -1], Shipped: [2, 2], Delivered: [4, -1] };

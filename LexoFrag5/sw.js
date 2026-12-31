@@ -1,6 +1,6 @@
 // Minimal service worker: makes the app installable and keeps the shell available offline.
 // Supabase calls are cross-origin, so they are never cached: data is always live.
-const CACHE = "lexofrag-shell-v11";
+const CACHE = "lexofrag-shell-v10";
 const SHELL = [
   "./", "./index.html", "./shop.html", "./about.html", "./login.html", "./signup.html", "./forgot-password.html", "./reset-password.html", "./account.html", "./staff.html", "./sales.html", "./dashboard.html", "./orders.html",
   "./byredo-theme.css", "./manifest.webmanifest",

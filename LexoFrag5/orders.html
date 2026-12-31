@@ -146,7 +146,8 @@
               </div>
             </div>
             <div id="pick-list-panel" class="hidden mb-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60"></div>
-            <div id="order-filters" class="flex flex-wrap gap-1.5 mb-3"></div>
+            <input id="order-search" type="search" oninput="renderOrders()" placeholder="Search order, customer, phone or item" aria-label="Search orders" class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div id="order-filters" class="flex flex-wrap gap-1.5 mb-3"></div>
             <ul id="orders-list" class="space-y-3"></ul>
           </section>
         </div>

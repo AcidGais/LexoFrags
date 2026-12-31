@@ -1,4 +1,28 @@
 let batches = [];
+let batchState = "loading";   // loading | ready | error
+const openSkus = new Set();   // rows stay open across filtering and refreshes
+
+function toggleSku(event, btn) {
+  event.stopPropagation();    // don't also load the stock adjuster
+  const sku = btn.closest("tr").dataset.sku;
+  openSkus.has(sku) ? openSkus.delete(sku) : openSkus.add(sku);
+  refreshInventoryUI();
+  document.querySelector(`#inventory-table-body tr[data-sku="${CSS.escape(sku)}"] button`)?.focus();
+}
+
+function batchDetailRow(sku) {
+  if (!openSkus.has(sku)) return "";
+  const found = batches.filter(b => b.sku === sku);
+  const body = batchState === "loading" ? "Loading batches…"
+    : batchState === "error" ? "Couldn't load batches. Refresh to try again."
+    : !found.length ? "No batches recorded for this SKU."
+    : `<ul class="divide-y divide-slate-200">${found.map(b => `
+        <li class="flex items-center justify-between gap-2 py-1.5">
+          <span><strong class="font-mono">${esc(b.code)}</strong> • MFG ${esc(b.mfg || "unknown")} • ${esc(b.qty)} units</span>
+          ${flagPill(b.status)}
+        </li>`).join("")}</ul>`;
+  return `<tr><td colspan="4" class="py-2 px-3 bg-slate-50 text-slate-600">${body}</td></tr>`;
+}
 const FLAG_STYLE = {
   "Aging": "bg-red-50 text-red-700 border-red-200",
   "Aging soon": "bg-amber-50 text-amber-700 border-amber-200",
@@ -40,7 +64,8 @@ function showBatchMsg(text, ok) {
 
 async function loadBatches() {
   const { data, error } = await sb.rpc("list_batches");
-  if (error) return showBatchMsg(error.message, false);
+  if (error) { batchState = "error"; refreshInventoryUI(); return showBatchMsg(error.message, false); }
+  batchState = "ready";
   batches = data;
   renderBatches();
   refreshInventoryUI();

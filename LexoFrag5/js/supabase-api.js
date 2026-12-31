@@ -217,7 +217,7 @@ async function api(action, p = {}) {
       const r = await sb.from("products").select("*").eq("sku", String(p.code || "").trim().toUpperCase()).eq("active", true).maybeSingle();
       return { product: _ok(r) };
     }
-    case "save": _ok(await sb.rpc("save_stock", { p_sku: String(p.sku || "").trim().toUpperCase(), p_new_stock: p.new_stock })); return {};
+    case "save": _ok(await sb.rpc("save_stock", { p_sku: String(p.sku || "").trim().toUpperCase(), p_new_stock: p.new_stock, p_expected: p.expected })); return {};
     case "add":
       _ok(await sb.rpc("add_product", {
         p_sku: p.code, p_name: p.name, p_rack: p.rack, p_stock: p.stock, p_line: p.line,

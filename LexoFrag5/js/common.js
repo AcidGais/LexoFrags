@@ -141,6 +141,8 @@ function splitPostcode(address) {
 }
 
 const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Order categories shared by My orders and the Order Book.
+const ORDER_TABS = { All: null, "To ship": ["New", "Packed"], "To receive": ["Shipped"], Completed: ["Delivered"], Cancelled: ["Cancelled"] };
 const RM = (n) => "RM " + Number(n || 0).toFixed(2);
 
 // Validates dynamic URLs before rendering into href or src attributes.
