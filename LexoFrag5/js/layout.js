@@ -42,7 +42,8 @@ const STOREFRONT_OVERLAYS_HTML = `
       <div class="flex flex-wrap gap-6 text-[11px] uppercase tracking-[0.16em] text-slate-600">
         <a href="index.html" class="hover:text-slate-900 cursor-pointer">Home</a>
         <a href="shop.html" class="hover:text-slate-900 cursor-pointer">Shop All</a>
-        <a href="about.html" class="hover:text-slate-900 cursor-pointer">About</a>
+        <a href="about.html" class="hover:text-slate-900 cursor-pointer">About</a>   
+        <a href="track.html" class="hover:text-slate-900 cursor-pointer">My orders</a>  
         <a href="login.html" class="hover:text-slate-900 cursor-pointer">Sign in</a>
       </div>
     </div>
@@ -65,7 +66,8 @@ const STOREFRONT_OVERLAYS_HTML = `
           <a href="shop.html?filter=Signature" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Signature 50ml</a>
           <a href="shop.html?filter=Deluxe%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Deluxe Edition</a>
           <a href="shop.html?filter=Hotel%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Hotel Edition</a>
-          <a href="shop.html?filter=Classic%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Classic 10ml</a>
+          <a href="shop.html?filter=Classic%20Edition" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">Classic 10ml</a>   
+          <a href="track.html" data-nav="track" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">My orders</a>           
           <a href="about.html" data-nav="about" class="text-left text-sm uppercase tracking-[0.16em] text-slate-900 hover:underline cursor-pointer">About LexoFrag</a>
         </nav>
       </div>

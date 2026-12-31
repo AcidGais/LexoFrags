@@ -177,7 +177,8 @@ async function api(action, p = {}) {
       return { account: _ok(await sb.rpc("update_my_profile", { p_name: p.name, p_phone: p.phone, p_address: p.address })) };
     case "my_orders": return { orders: _ok(await sb.rpc("my_orders")) };
     case "get_cart":  return { items: _ok(await sb.rpc("get_my_cart")) };
-    case "save_cart": return { items: _ok(await sb.rpc("save_my_cart", { p_items: p.items })) };
+    case "save_cart": return { items: _ok(await sb.rpc("save_my_cart", { p_items: p.items })) };  
+    case "track_order": return { order: _ok(await sb.rpc("track_order", { p_order_no: p.order_no, p_phone: p.phone })) };
 
     // ---- staff management (Owner only; enforced in the database / Edge Function) -
     case "staff_list": return { staff: _ok(await sb.rpc("list_staff")) };
