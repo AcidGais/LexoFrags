@@ -14,7 +14,10 @@
     if (!placed) return;
     const order = placed;
     placed = null;
-    try { sessionStorage.setItem("lf-last-order", JSON.stringify(order)); } catch (e) {}
+    try {   // remember on this device so My orders needs no typing
+      const saved = JSON.parse(localStorage.getItem("lf-orders")) || [];
+      localStorage.setItem("lf-orders", JSON.stringify([order, ...saved].slice(0, 20)));
+    } catch (e) {}
     showDone(order.no);
   };
 
