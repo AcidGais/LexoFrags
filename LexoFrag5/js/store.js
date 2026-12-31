@@ -6,24 +6,24 @@
 
 // Signature 50ml and Classic 10ml product photography mappings.
 const PRODUCT_IMAGES = {
-  "10CE-MF": "images/10CE_MixedFruit.jpeg",
-  "10CE-VI": "images/10CE_VanillaIce.jpeg",
-  "10CE-SG": "images/10CE_SweetGummy.jpeg",
-  "10DE-DA": "images/10DE_DarkApple.jpeg",
-  "10DE-SS": "images/10DE_SnowySakura.jpeg",
-  "10DE-FD": "images/10DE_FrostyDew.jpeg",
+  "10CE-MF": "images/10CE_MixedFruit.webp",
+  "10CE-VI": "images/10CE_VanillaIce.webp",
+  "10CE-SG": "images/10CE_SweetGummy.webp",
+  "10DE-DA": "images/10DE_DarkApple.webp",
+  "10DE-SS": "images/10DE_SnowySakura.webp",
+  "10DE-FD": "images/10DE_FrostyDew.webp",
   "50SE-BS": "images/50SE_BreezySea.webp",
   "50SE-MF": "images/50SE_MixedFruit.webp",
   "50SE-SG": "images/50SE_SweetGummy.webp",
   "50SE-VI": "images/50SE_VanillaIce.webp",
   "50SE-WF": "images/50SE_WarmFloral.webp",
-  "50DE-DA": "images/50DE_DarkApple.jpeg",
-  "50DE-SS": "images/50DE_SnowySakura.jpeg",
-  "50DE-FD": "images/50DE_FrostyDew.jpeg",
-  "50DE-SR": "images/50DE_SoftRosie.jpeg",
-  "50HE-BK": "images/50HE_BurjKhalifa.jpeg",
-  "50HE-MH": "images/50HE_MarriotHotel.jpeg",
-  "50HE-SL": "images/50HE_ShangriLux.jpeg"
+  "50DE-DA": "images/50DE_DarkApple.webp",
+  "50DE-SS": "images/50DE_SnowySakura.webp",
+  "50DE-FD": "images/50DE_FrostyDew.webp",
+  "50DE-SR": "images/50DE_SoftRosie.webp",
+  "50HE-BK": "images/50HE_BurjKhalifa.webp",
+  "50HE-MH": "images/50HE_MarriotHotel.webp",
+  "50HE-SL": "images/50HE_ShangriLux.webp"
 };
 
 const SCENT_NOTES = {
@@ -48,9 +48,9 @@ const SCENT_NOTES = {
 };
 
 Object.assign(PRODUCT_IMAGES, {
-  "LF-10C-MIX": "images/CE_Mixed_Fruit.jpeg",
-  "LF-10C-VAN": "images/CE_Vanilla_Ice.jpeg",
-  "LF-10C-GUM": "images/CE_Sweet_Gummy.jpeg"
+  "LF-10C-MIX": "images/10CE_MixedFruit.webp",
+  "LF-10C-VAN": "images/10CE_VanillaIce.webp",
+  "LF-10C-GUM": "images/10CE_SweetGummy.webp"
 });
 
 function getCarouselStepWidth(track, slides) {
